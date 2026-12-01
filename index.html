@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>To-do List</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>To-do List</h1>
+        <p class="subtitle">Quản lý công việc & đếm ngược cột mốc quan trọng</p>
+      </div>
+      <span class="shortcut-hint">Nhấn <kbd>N</kbd> để thêm việc nhanh</span>
+    </header>
+
+    <!-- Khu vực Countdown / Cột mốc -->
+    <section class="section">
+      <div class="section-header">
+        <h2>Cột mốc sắp tới (Countdown)</h2>
+        <button id="clear-filter-btn" class="btn-link hidden">Bỏ lọc cột mốc</button>
+      </div>
+
+      <form id="milestone-form" class="inline-form">
+        <input
+          type="text"
+          id="milestone-title"
+          placeholder="Tên sự kiện (VD: Thi cuối kỳ Hệ điều hành)"
+          required
+        />
+        <input type="datetime-local" id="milestone-date" required />
+        <button type="submit" class="btn btn-primary">+ Thêm mốc</button>
+      </form>
+
+      <div id="milestones-grid" class="milestones-grid"></div>
+    </section>
+
+    <!-- Khu vực To-Do List -->
+    <section class="section">
+      <div class="section-header">
+        <h2>Danh sách công việc</h2>
+        <div class="filter-tabs" id="filter-tabs">
+          <button class="tab active" data-filter="all">Tất cả</button>
+          <button class="tab" data-filter="active">Chưa xong</button>
+          <button class="tab" data-filter="completed">Đã xong</button>
+        </div>
+      </div>
+
+      <form id="task-form" class="inline-form">
+        <input
+          type="text"
+          id="task-title"
+          placeholder="Thêm công việc mới..."
+          required
+        />
+        <select id="task-milestone">
+          <option value="">-- Không gắn cột mốc --</option>
+        </select>
+        <select id="task-priority">
+          <option value="P2">Ưu tiên: Trung bình</option>
+          <option value="P1">Ưu tiên: Cao (P1)</option>
+          <option value="P3">Ưu tiên: Thấp (P3)</option>
+        </select>
+        <button type="submit" class="btn btn-primary">+ Thêm việc</button>
+      </form>
+
+      <ul id="task-list" class="task-list"></ul>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
