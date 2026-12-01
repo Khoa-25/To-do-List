@@ -53,7 +53,7 @@ function getCountdownInfo(targetDateStr) {
     text = `Còn ${days} ngày`;
   } else {
     const minutes = totalMinutes % 60;
-    text = `Còn ${totalHours}g ${minutes}p`;
+    text = `${totalHours}g ${minutes}p nữa`;
   }
 
   let urgency = 'safe';
@@ -77,7 +77,7 @@ function formatDate(dateStr) {
   });
 }
 
-// Render danh sách cột mốc đếm ngược & cập nhật dropdown
+// Render danh sách mốc đếm ngược & cập nhật dropdown
 function renderMilestones() {
   milestonesGrid.innerHTML = '';
 
@@ -86,7 +86,7 @@ function renderMilestones() {
   );
 
   const prevSelectVal = taskMilestoneSelect.value;
-  taskMilestoneSelect.innerHTML = '<option value="">-- Không gắn cột mốc --</option>';
+  taskMilestoneSelect.innerHTML = '<option value="">-- Không gắn mốc --</option>';
   sorted.forEach((m) => {
     const opt = document.createElement('option');
     opt.value = m.id;
@@ -100,7 +100,7 @@ function renderMilestones() {
   if (sorted.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'empty-state';
-    empty.textContent = 'Chưa có cột mốc nào. Hãy thêm ngày thi hoặc deadline quan trọng ở trên.';
+    empty.textContent = 'Chưa có mốc nào. Thêm ngày thi hoặc deadline ở trên.';
     milestonesGrid.appendChild(empty);
     return;
   }
@@ -130,7 +130,7 @@ function renderMilestones() {
     const delBtn = document.createElement('button');
     delBtn.className = 'delete-btn';
     delBtn.textContent = '×';
-    delBtn.title = 'Xóa cột mốc';
+    delBtn.title = 'Xóa mốc';
     delBtn.onclick = (e) => {
       e.stopPropagation();
       deleteMilestone(m.id);
@@ -144,7 +144,7 @@ function renderMilestones() {
 
     const meta = document.createElement('div');
     meta.className = 'milestone-meta';
-    meta.textContent = `${formatDate(m.targetDate)} • Hoàn thành ${completedCount}/${linkedTasks.length} việc (${percent}%)`;
+    meta.textContent = `${formatDate(m.targetDate)} • Xong ${completedCount}/${linkedTasks.length} (${percent}%)`;
 
     const progressBar = document.createElement('div');
     progressBar.className = 'progress-bar';
@@ -158,7 +158,7 @@ function renderMilestones() {
   });
 }
 
-// Render danh sách công việc
+// Render danh sách việc cần làm
 function renderTasks() {
   taskList.innerHTML = '';
 
@@ -174,7 +174,7 @@ function renderTasks() {
   if (filtered.length === 0) {
     const empty = document.createElement('li');
     empty.className = 'empty-state';
-    empty.textContent = 'Không có công việc nào trong mục này.';
+    empty.textContent = 'Chưa có việc nào trong mục này.';
     taskList.appendChild(empty);
     return;
   }
@@ -215,7 +215,7 @@ function renderTasks() {
     const delBtn = document.createElement('button');
     delBtn.className = 'delete-btn';
     delBtn.textContent = '×';
-    delBtn.title = 'Xóa công việc';
+    delBtn.title = 'Xóa việc';
     delBtn.onclick = () => deleteTask(task.id);
 
     li.append(left, tags, delBtn);

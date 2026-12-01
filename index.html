@@ -11,27 +11,27 @@
     <header class="header">
       <div>
         <h1>To-do List</h1>
-        <p class="subtitle">Quản lý công việc & đếm ngược cột mốc quan trọng</p>
+        <p class="subtitle">Việc hôm nay &amp; mốc sắp tới</p>
       </div>
-      <span class="shortcut-hint">Nhấn <kbd>N</kbd> để thêm việc nhanh</span>
+      <span class="shortcut-hint">Phím <kbd>N</kbd>: Thêm nhanh</span>
     </header>
 
-    <!-- Khu vực Countdown / Cột mốc -->
+    <!-- Khu vực Countdown / Mốc quan trọng -->
     <section class="section">
       <div class="section-header">
-        <h2>Cột mốc sắp tới (Countdown)</h2>
-        <button id="clear-filter-btn" class="btn-link hidden">Bỏ lọc cột mốc</button>
+        <h2>Mốc quan trọng</h2>
+        <button id="clear-filter-btn" class="btn-link hidden">Bỏ lọc mốc</button>
       </div>
 
       <form id="milestone-form" class="inline-form">
         <input
           type="text"
           id="milestone-title"
-          placeholder="Tên sự kiện (VD: Thi cuối kỳ Hệ điều hành)"
+          placeholder="Tên sự kiện (VD: Thi cuối kỳ...)"
           required
         />
         <input type="datetime-local" id="milestone-date" required />
-        <button type="submit" class="btn btn-primary">+ Thêm mốc</button>
+        <button type="submit" class="btn btn-primary">+ Tạo mốc</button>
       </form>
 
       <div id="milestones-grid" class="milestones-grid"></div>
@@ -40,11 +40,11 @@
     <!-- Khu vực To-Do List -->
     <section class="section">
       <div class="section-header">
-        <h2>Danh sách công việc</h2>
+        <h2>Việc cần làm</h2>
         <div class="filter-tabs" id="filter-tabs">
           <button class="tab active" data-filter="all">Tất cả</button>
-          <button class="tab" data-filter="active">Chưa xong</button>
-          <button class="tab" data-filter="completed">Đã xong</button>
+          <button class="tab" data-filter="active">Đang làm</button>
+          <button class="tab" data-filter="completed">Xong</button>
         </div>
       </div>
 
@@ -52,11 +52,11 @@
         <input
           type="text"
           id="task-title"
-          placeholder="Thêm công việc mới..."
+          placeholder="Thêm việc mới..."
           required
         />
         <select id="task-milestone">
-          <option value="">-- Không gắn cột mốc --</option>
+          <option value="">-- Không gắn mốc --</option>
         </select>
         <select id="task-priority">
           <option value="P2">Ưu tiên: Trung bình</option>
