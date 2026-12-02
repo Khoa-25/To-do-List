@@ -7,67 +7,105 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="container">
-    <header class="header">
-      <div>
+  <div class="app-layout">
+    <!-- Cột trái: Việc hằng ngày (Daily) -->
+    <aside class="sidebar">
+      <div class="brand">
         <h1>To-do List</h1>
-        <p class="subtitle">Việc hôm nay &amp; mốc sắp tới</p>
-      </div>
-      <span class="shortcut-hint">Phím <kbd>N</kbd>: Thêm nhanh</span>
-    </header>
-
-    <!-- Khu vực Countdown / Mốc quan trọng -->
-    <section class="section">
-      <div class="section-header">
-        <h2>Mốc quan trọng</h2>
-        <button id="clear-filter-btn" class="btn-link hidden">Bỏ lọc mốc</button>
+        <p class="subtitle">v2.0</p>
       </div>
 
-      <form id="milestone-form" class="inline-form">
+      <!-- Thẻ nhắc nhở việc hằng ngày hôm qua chưa làm xong -->
+      <div id="yesterday-reminder" class="yesterday-banner hidden" role="status"></div>
+
+      <div class="sidebar-toolbar">
+        <div class="daily-heading">
+          <h2>Hằng ngày</h2>
+        </div>
+        <span id="daily-progress" class="daily-counter">0/0</span>
+      </div>
+
+      <form id="daily-form" class="daily-composer">
         <input
           type="text"
-          id="milestone-title"
-          placeholder="Tên sự kiện (VD: Thi cuối kỳ...)"
+          id="daily-title"
+          placeholder="Thêm việc lặp mỗi ngày..."
           required
         />
-        <input type="datetime-local" id="milestone-date" required />
-        <button type="submit" class="btn btn-primary">+ Tạo mốc</button>
+        <button type="submit" class="btn btn-ghost" title="Thêm việc hằng ngày (Phím D)">+</button>
       </form>
 
-      <div id="milestones-grid" class="milestones-grid"></div>
-    </section>
+      <ul id="daily-list" class="daily-list"></ul>
+    </aside>
 
-    <!-- Khu vực To-Do List -->
-    <section class="section">
-      <div class="section-header">
-        <h2>Việc cần làm</h2>
-        <div class="filter-tabs" id="filter-tabs">
-          <button class="tab active" data-filter="all">Tất cả</button>
-          <button class="tab" data-filter="active">Đang làm</button>
-          <button class="tab" data-filter="completed">Xong</button>
+    <!-- Cột phải: Việc cần làm -->
+    <main class="main-pane">
+      <header class="main-header">
+        <div class="main-title-group">
+          <h2>Việc cần làm</h2>
+          <span id="task-count" class="count-pill">0</span>
         </div>
-      </div>
 
-      <form id="task-form" class="inline-form">
+        <span class="shortcut-hint">
+          Phím <kbd>D</kbd>: Hằng ngày · <kbd>N</kbd>: Việc mới
+        </span>
+      </header>
+
+      <form id="task-form" class="task-composer">
         <input
           type="text"
           id="task-title"
           placeholder="Thêm việc mới..."
           required
         />
-        <select id="task-milestone">
-          <option value="">-- Không gắn mốc --</option>
-        </select>
-        <select id="task-priority">
-          <option value="P2">Ưu tiên: Trung bình</option>
-          <option value="P1">Ưu tiên: Cao (P1)</option>
-          <option value="P3">Ưu tiên: Thấp (P3)</option>
-        </select>
-        <button type="submit" class="btn btn-primary">+ Thêm việc</button>
+        <div class="composer-actions">
+          <input
+            type="date"
+            id="task-due-date"
+            title="Chọn ngày thi / hạn chót (không bắt buộc)"
+          />
+          <select id="task-priority" title="Mức độ ưu tiên">
+            <option value="P2">Ưu tiên: Trung bình</option>
+            <option value="P1">Ưu tiên: Cao</option>
+            <option value="P3">Ưu tiên: Thấp</option>
+          </select>
+          <button type="submit" class="btn btn-primary">+ Thêm việc</button>
+        </div>
       </form>
 
-      <ul id="task-list" class="task-list"></ul>
-    </section>
+      <div class="task-list-wrapper">
+        <ul id="task-list" class="task-list"></ul>
+      </div>
+
+      <!-- Ngăn Đã hoàn thành (tự động xóa sau 30 ngày) -->
+      <section class="completed-section">
+        <button
+          type="button"
+          id="completed-toggle"
+          class="completed-toggle"
+          aria-expanded="false"
+        >
+          <span id="completed-chevron" class="chevron">▸</span>
+          <span>Đã hoàn thành</span>
+          <span id="completed-count" class="completed-count">0</span>
+        </button>
+
+        <div id="completed-panel" class="completed-panel hidden">
+          <p class="completed-retention-note">
+            Tự động xóa vĩnh viễn sau 30 ngày kể từ lúc hoàn thành
+          </p>
+          <ul id="completed-list" class="completed-list"></ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Thanh thông báo Hoàn tác (Undo Toast) -->
+  <div id="undo-toast" class="toast hidden" role="status" aria-live="polite">
+    <span id="toast-message">Đã hoàn thành</span>
+    <button type="button" id="toast-undo-btn" class="toast-btn">
+      Hoàn tác <kbd>Ctrl+Z</kbd>
+    </button>
   </div>
 
   <script src="app.js"></script>
