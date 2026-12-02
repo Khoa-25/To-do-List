@@ -1,39 +1,66 @@
-# To-do List & Countdown
+# To-do List (v2.0)
 
-Ứng dụng desktop cá nhân chạy độc lập trên Windows (`.exe`), kết hợp quản lý danh sách công việc hằng ngày với bộ đếm ngược (Countdown) cho các cột mốc quan trọng như lịch thi và hạn nộp đồ án.
+Ứng dụng quản lý công việc cá nhân và thói quen hằng ngày dành cho Windows, thiết kế theo giao diện tối **GitHub Dark** tối giản, khởi động nhanh và hoạt động hoàn toàn ngoại tuyến (offline).
 
-## Tính năng đã hoàn thiện
+## Tính năng chính
 
-### 1. Quản lý cột mốc & Đếm ngược (Countdown)
-- **Tạo & theo dõi sự kiện:** Nhập tên sự kiện kèm ngày giờ cụ thể, tự động sắp xếp cột mốc gần nhất lên đầu.
-- **Hiển thị đếm ngược thông minh:**
-  - Còn từ 48 giờ trở lên: Hiển thị số ngày còn lại (`Còn X ngày`).
-  - Dưới 48 giờ: Tự động chuyển sang đếm chi tiết theo giờ và phút (`Còn Xg Yp`), tự động cập nhật mỗi phút.
-- **Cảnh báo trực quan theo mức độ khẩn cấp:** Tự động đổi màu viền thẻ theo thời gian còn lại (Xanh dương: > 7 ngày, Vàng cam: ≤ 7 ngày, Đỏ: < 48 giờ, Xám: Đã diễn ra).
-- **Theo dõi tiến độ kép:** Gắn từng công việc nhỏ vào một cột mốc lớn để tự động tính phần trăm hoàn thành (`Hoàn thành X/Y việc`) hiển thị ngay trên thanh tiến độ.
-- **Lọc nhanh theo sự kiện:** Bấm trực tiếp vào thẻ cột mốc để lọc các công việc thuộc riêng sự kiện đó.
+### 1. Cột trái — Việc hằng ngày (Daily)
+* **Tự động reset theo ngày:** Các đầu việc lặp lại mỗi ngày tự động bỏ dấu tích khi bước sang ngày mới (`00:00`).
+* **Nhắc nhở việc còn sót hôm qua:** Hiển thị thông báo đầu cột trái nếu ngày hôm trước còn việc hằng ngày chưa hoàn thành.
+* **Kéo thả sắp xếp thứ tự:** Nhấn giữ biểu tượng `⋮⋮` để kéo lên/xuống sắp xếp thứ tự công việc theo ý muốn.
 
-### 2. Quản lý danh sách công việc (To-do List)
-- **Thao tác CRUD đầy đủ:** Thêm mới, đánh dấu hoàn thành và xóa công việc.
-- **Phân loại mức độ ưu tiên:** Gắn nhãn ưu tiên `P1` (Cao), `P2` (Trung bình), `P3` (Thấp).
-- **Bộ lọc trạng thái:** Chuyển đổi nhanh giữa *Tất cả*, *Chưa xong* và *Đã xong*.
-- **Thao tác phím tắt:** Nhấn phím `N` ở bất kỳ đâu (ngoài ô nhập liệu) để mở nhanh ô thêm công việc mới.
+### 2. Cột phải — Việc cần làm
+* **Phân loại & sắp xếp tự động:** Tự động đưa các việc mức **Cao** lên đầu, tiếp theo là **Trung bình** và **Thấp**; các việc cùng mức ưu tiên sẽ xếp ngày hạn chót gần hơn lên trước.
+* **Đếm ngược ngày thi / hạn chót:** Tùy chọn gắn ngày mục tiêu cho từng việc, tự động tính số ngày còn lại và đổi màu cảnh báo khi sát hạn.
+* **Ngăn Đã hoàn thành (cơ chế Thùng rác 30 ngày):** Lưu trữ các việc vừa hoàn thành ở thanh thu gọn cuối trang, hỗ trợ khôi phục lại danh sách chính và tự động xóa vĩnh viễn sau **30 ngày**.
 
-### 3. Đóng gói Desktop App & Lưu trữ dữ liệu
-- **Chạy độc lập không cần trình duyệt:** Bọc giao diện web thành cửa sổ ứng dụng Windows thông qua `pywebview` và đóng gói thành 1 file duy nhất (`To-do_List.exe`) bằng `PyInstaller`.
-- **Lưu dữ liệu bền vững & gọn gàng:** Cấu hình `storage_path` lưu dữ liệu ngầm vào thư mục hệ thống `%LOCALAPPDATA%\To-do_List_Data`, đảm bảo giữ nguyên dữ liệu sau khi tắt app mà không sinh thêm thư mục rác cạnh file `.exe`.
+### 3. Phím tắt & Thao tác nhanh
+| Thao tác / Phím tắt | Chức năng |
+| :--- | :--- |
+| **`D`** | Đưa con trỏ vào ô thêm nhanh **Việc hằng ngày** |
+| **`N`** | Đưa con trỏ vào ô thêm nhanh **Việc cần làm** |
+| **`Ctrl + Z`** | Hoàn tác việc vừa tích hoàn thành hoặc xóa nhầm (trong 4 giây) |
+| **Nhấp đúp chuột** | Sửa trực tiếp nội dung công việc tại chỗ (`Enter` để lưu, `Esc` để hủy) |
+| **Kéo thả (`⋮⋮`)** | Thay đổi thứ tự danh sách **Hằng ngày** |
 
-## Tech Stack
-- **Giao diện & Logic:** HTML5, CSS3, Vanilla JavaScript (ES6+)
-- **Desktop Wrapper:** Python, `pywebview`
-- **Đóng gói phần mềm:** `PyInstaller`
+## Công nghệ sử dụng
+* **Frontend:** HTML5, CSS3, Vanilla JavaScript
+* **Desktop Wrapper:** Python (`pywebview`)
+* **Đóng gói ứng dụng:** `PyInstaller`
 
 ## Cấu trúc thư mục
 
 ```text
 To-do_list/
-├── index.html      # Cấu trúc giao diện ứng dụng
-├── style.css       # Styling, màu sắc cảnh báo và thanh tiến độ
-├── app.js          # Logic CRUD, tính toán countdown, bộ lọc và phím tắt
-├── main.py         # Khởi tạo cửa sổ pywebview & cấu hình đường dẫn lưu dữ liệu
-└── .gitignore      # Bỏ qua file build tạm và file .exe khi push Git
+├── main.py          # Khởi tạo cửa sổ desktop bằng pywebview
+├── index.html       # Cấu trúc giao diện 2 cột
+├── style.css        # Giao diện Dark Mode & hiệu ứng chuyển động
+├── app.js           # Xử lý logic, đếm ngược, kéo thả và lưu trữ
+├── app.ico          # Biểu tượng ứng dụng cho file thực thi Windows
+├── .gitignore       # Loại trừ file build và dữ liệu cá nhân
+└── README.md        # Tài liệu hướng dẫn
+```
+
+## Chạy từ mã nguồn & Đóng gói file `.exe`
+
+### Yêu cầu môi trường
+* Python 3.9 trở lên
+* Cài đặt các thư viện cần thiết:
+  ```powershell
+  pip install pywebview pyinstaller
+  ```
+
+### Chạy thử trực tiếp bằng Python
+```powershell
+python main.py
+```
+
+### Đóng gói thành file `To-do_List.exe` độc lập
+Chạy lệnh sau tại thư mục gốc của dự án để xuất file `.exe` kèm biểu tượng `app.ico` và tự động dọn dẹp các thư mục tạm:
+
+```powershell
+pyinstaller --noconsole --onefile --icon=app.ico --name "To-do_List" --distpath . --add-data "index.html;." --add-data "style.css;." --add-data "app.js;." main.py; Remove-Item build, __pycache__, To-do_List.spec -Recurse -Force -ErrorAction SilentlyContinue
+```
+
+## Lưu trữ dữ liệu
+Toàn bộ danh sách công việc được lưu cục bộ trong thư mục **`To-do_List_Data`** (tự động tạo nằm cạnh file `To-do_List.exe` khi chạy lần đầu), đảm bảo dữ liệu không bị mất khi tắt máy và không phụ thuộc vào kết nối mạng.
