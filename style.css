@@ -14,6 +14,7 @@
   --primary: #2F81F7;
   --primary-hover: #4493F8;
   --daily-accent: #58A6FF;
+  --break-accent: #41E09B;
   --urgent: #F85149;
 }
 
@@ -264,6 +265,12 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .shortcut-hint {
   font-size: 0.78rem;
   color: var(--muted);
@@ -282,6 +289,29 @@ kbd {
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--daily-accent);
+}
+
+.timer-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.timer-trigger-btn:hover {
+  border-color: var(--daily-accent);
+  color: var(--daily-accent);
+  background: rgba(88, 166, 255, 0.08);
 }
 
 /* Thanh nhập việc */
@@ -903,6 +933,353 @@ input:focus, select:focus {
   font-size: 0.68rem;
   padding: 0 5px;
   border-bottom-width: 1px;
+}
+
+/* ================= POP-UP TIMER PHỦ TOÀN BỘ MÀN HÌNH ================= */
+.timer-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: var(--bg);
+  display: flex;
+  z-index: 200;
+}
+
+.timer-popup {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: box-shadow 0.25s ease;
+}
+
+.timer-popup.state-study {
+  box-shadow: inset 0 0 0 2px rgba(88, 166, 255, 0.38), inset 0 0 80px rgba(88, 166, 255, 0.06);
+}
+
+.timer-popup.state-break {
+  box-shadow: inset 0 0 0 2px rgba(65, 224, 155, 0.42), inset 0 0 80px rgba(65, 224, 155, 0.07);
+}
+
+/* Trạng thái 1: Setup */
+.timer-setup-view {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.timer-setup-container {
+  width: 100%;
+  max-width: 520px;
+  background: var(--surface);
+  border: 1px solid var(--border-hover);
+  border-radius: 16px;
+  padding: 26px 30px 28px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+}
+
+.timer-top-close {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 1.3rem;
+  cursor: pointer;
+  padding: 5px 11px;
+  border-radius: 8px;
+  line-height: 1;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.timer-top-close:hover {
+  color: var(--text);
+  border-color: var(--border-hover);
+}
+
+.timer-popup-head {
+  margin-bottom: 18px;
+}
+
+.timer-popup-head h3 {
+  font-size: 1.24rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin-bottom: 4px;
+}
+
+.timer-popup-head p {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.timer-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.timer-preset-btn {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  padding: 10px 8px;
+  border-radius: 9px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s ease;
+}
+
+.timer-preset-btn:hover,
+.timer-preset-btn.active {
+  border-color: var(--daily-accent);
+  color: var(--daily-accent);
+  background: rgba(88, 166, 255, 0.09);
+}
+
+.timer-preset-notes {
+  background: rgba(13, 17, 23, 0.65);
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  padding: 9px 12px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.timer-note-row {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--muted);
+  transition: color 0.15s ease;
+}
+
+.timer-note-row strong {
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.timer-note-row.active {
+  color: var(--text-secondary);
+}
+
+.timer-note-row.active strong {
+  color: var(--daily-accent);
+}
+
+.timer-input-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.timer-field label {
+  display: block;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.timer-field input {
+  width: 100%;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 14px;
+  color: var(--text);
+  font-size: 1.18rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.timer-field input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(47, 129, 247, 0.2);
+}
+
+.timer-options-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-bottom: 20px;
+}
+
+.timer-check-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.84rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.timer-check-label input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+.timer-btn-start {
+  width: 100%;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  padding: 13px 18px;
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.timer-btn-start:hover {
+  background: var(--primary-hover);
+}
+
+.timer-btn-start:active {
+  transform: scale(0.99);
+}
+
+/* Trạng thái 2: Chỉ còn Countdown toàn màn hình */
+.timer-countdown-view {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+}
+
+.timer-countdown-container {
+  width: 100%;
+  max-width: 720px;
+  text-align: center;
+}
+
+.timer-hover-controls {
+  position: absolute;
+  top: 18px;
+  right: 22px;
+  display: flex;
+  gap: 8px;
+  opacity: 0.28;
+  transition: opacity 0.18s ease;
+}
+
+.timer-countdown-view:hover .timer-hover-controls {
+  opacity: 1;
+}
+
+.timer-mini-ctrl {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.92rem;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.timer-mini-ctrl:hover {
+  color: var(--text);
+  border-color: var(--border-hover);
+}
+
+.timer-phase-pill {
+  display: inline-block;
+  font-size: clamp(0.95rem, 1.3vw, 1.25rem);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 7px 24px;
+  border-radius: 999px;
+  margin-bottom: clamp(16px, 2.5vh, 28px);
+}
+
+.state-study .timer-phase-pill {
+  background: rgba(88, 166, 255, 0.14);
+  color: var(--daily-accent);
+  border: 1px solid rgba(88, 166, 255, 0.35);
+}
+
+.state-break .timer-phase-pill {
+  background: rgba(65, 224, 155, 0.14);
+  color: var(--break-accent);
+  border: 1px solid rgba(65, 224, 155, 0.38);
+}
+
+.timer-big-clock {
+  font-size: clamp(6rem, 16vw, 13rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  margin-bottom: clamp(20px, 3.2vh, 36px);
+}
+
+.state-study .timer-big-clock {
+  color: var(--text);
+}
+
+.state-break .timer-big-clock {
+  color: var(--break-accent);
+}
+
+.timer-break-suggestion {
+  max-width: 600px;
+  margin: 0 auto clamp(24px, 4vh, 42px);
+  padding: 11px 20px;
+  border-radius: 10px;
+  background: rgba(65, 224, 155, 0.07);
+  border: 1px solid rgba(65, 224, 155, 0.22);
+  color: #B4F5D8;
+  font-size: clamp(0.9rem, 1.15vw, 1.06rem);
+  line-height: 1.5;
+}
+
+.timer-progress-bar {
+  width: 100%;
+  height: 8px;
+  background: var(--surface);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.timer-progress-fill {
+  height: 100%;
+  width: 100%;
+  transition: width 0.35s linear, background-color 0.2s ease;
+}
+
+.state-study .timer-progress-fill {
+  background: var(--daily-accent);
+}
+
+.state-break .timer-progress-fill {
+  background: var(--break-accent);
 }
 
 @media (max-width: 720px) {

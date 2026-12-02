@@ -1350,8 +1350,275 @@ function permanentlyDeleteCompletedTask(id) {
   renderCompletedTasks();
 }
 
+// ================= POP-UP TIMER HỌC & GIẢI LAO =================
+(function initFocusTimer() {
+  const PREFS_KEY = 'ff_focus_timer_prefs_v1';
+
+  const openBtn = document.getElementById('open-timer-btn');
+  const backdrop = document.getElementById('timer-backdrop');
+  if (!openBtn || !backdrop) return;
+
+  const popup = document.getElementById('timer-popup');
+  const setupView = document.getElementById('timer-setup-view');
+  const countdownView = document.getElementById('timer-countdown-view');
+  const closeSetupBtn = document.getElementById('timer-close-setup');
+  const closeRunBtn = document.getElementById('timer-close-run');
+  const backBtn = document.getElementById('timer-back-btn');
+  const pauseBtn = document.getElementById('timer-pause-btn');
+  const startBtn = document.getElementById('timer-start-btn');
+
+  const studyInput = document.getElementById('timer-study-mins');
+  const breakInput = document.getElementById('timer-break-mins');
+  const showTipCheckbox = document.getElementById('timer-show-break-tip');
+  const autoLoopCheckbox = document.getElementById('timer-auto-loop');
+
+  const phasePill = document.getElementById('timer-phase-pill');
+  const bigClock = document.getElementById('timer-big-clock');
+  const breakSuggestionEl = document.getElementById('timer-break-suggestion');
+  const progressFill = document.getElementById('timer-progress-fill');
+  const presetBtns = document.querySelectorAll('.timer-preset-btn');
+
+  let studyDurationSec = 25 * 60;
+  let breakDurationSec = 5 * 60;
+  let configuredBreakMins = 5;
+  let phase = 'study'; // 'study' | 'break'
+  let totalPhaseSec = studyDurationSec;
+  let remainingSec = totalPhaseSec;
+  let intervalId = null;
+  let isPaused = false;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
+    if (saved) {
+      if (saved.studyMins) studyInput.value = saved.studyMins;
+      if (saved.breakMins) breakInput.value = saved.breakMins;
+      if (typeof saved.showTip === 'boolean') showTipCheckbox.checked = saved.showTip;
+      if (typeof saved.autoLoop === 'boolean') autoLoopCheckbox.checked = saved.autoLoop;
+    }
+  } catch (e) {}
+
+  function savePrefs() {
+    try {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({
+        studyMins: Number(studyInput.value) || 25,
+        breakMins: Number(breakInput.value) || 5,
+        showTip: showTipCheckbox.checked,
+        autoLoop: autoLoopCheckbox.checked
+      }));
+    } catch (e) {}
+  }
+
+  // Chuông 1: Học -> Giải lao (3 nốt trầm ấm đi xuống: G5 -> E5 -> C5)
+  function playBreakStartChime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [783.99, 659.25, 523.25];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const start = ctx.currentTime + i * 0.18;
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.15, start + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.72);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.76);
+      });
+    } catch (e) {}
+  }
+
+  // Chuông 2: Giải lao -> Học (4 nốt sáng đi lên: C5 -> E5 -> G5 -> C6)
+  function playStudyStartChime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.value = freq;
+        const start = ctx.currentTime + i * 0.11;
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.14, start + 0.025);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.48);
+      });
+    } catch (e) {}
+  }
+
+  function getBreakSuggestionText(mins) {
+    if (mins <= 7) {
+      return 'Nhắm mắt hoặc nhìn ra xa để thư giãn mắt, uống ngụm nước và không cầm điện thoại.';
+    }
+    if (mins <= 18) {
+      return 'Đứng dậy đi lại vài phút, thả lỏng cổ vai gáy và hít thở sâu.';
+    }
+    return 'Rời khỏi bàn học, đi lại thư giãn rồi nhắm mắt nghỉ ngơi yên tĩnh.';
+  }
+
+  function formatMMSS(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function syncPresetHighlight() {
+    const s = Number(studyInput.value);
+    const b = Number(breakInput.value);
+    const presets = [
+      { id: '25', s: 25, b: 5 },
+      { id: '52', s: 52, b: 17 },
+      { id: '90', s: 90, b: 20 }
+    ];
+    presets.forEach((item) => {
+      const matched = (s === item.s && b === item.b);
+      const btn = document.getElementById(`timer-preset-${item.id}`);
+      const note = document.getElementById(`timer-note-${item.id}`);
+      if (btn) btn.classList.toggle('active', matched);
+      if (note) note.classList.toggle('active', matched);
+    });
+  }
+
+  function stopInterval() {
+    if (intervalId !== null) {
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+  }
+
+  function backToSetup() {
+    stopInterval();
+    isPaused = false;
+    countdownView.classList.add('hidden');
+    setupView.classList.remove('hidden');
+    popup.classList.remove('state-study', 'state-break');
+    breakSuggestionEl.classList.add('hidden');
+  }
+
+  function openPopup() {
+    syncPresetHighlight();
+    backdrop.classList.remove('hidden');
+  }
+
+  function closePopup() {
+    stopInterval();
+    backdrop.classList.add('hidden');
+    backToSetup();
+  }
+
+  function renderCountdown() {
+    bigClock.textContent = formatMMSS(remainingSec);
+    const pct = totalPhaseSec > 0 ? (remainingSec / totalPhaseSec) * 100 : 0;
+    progressFill.style.width = `${pct}%`;
+  }
+
+  function enterCountdownPhase(targetPhase) {
+    phase = targetPhase;
+    totalPhaseSec = phase === 'study' ? studyDurationSec : breakDurationSec;
+    remainingSec = totalPhaseSec;
+    isPaused = false;
+    pauseBtn.textContent = '⏸';
+
+    setupView.classList.add('hidden');
+    countdownView.classList.remove('hidden');
+    popup.classList.remove('state-study', 'state-break');
+    popup.classList.add(phase === 'study' ? 'state-study' : 'state-break');
+
+    phasePill.textContent = phase === 'study' ? 'Đang học' : 'Giải lao';
+
+    if (phase === 'break' && showTipCheckbox.checked) {
+      breakSuggestionEl.textContent = getBreakSuggestionText(configuredBreakMins);
+      breakSuggestionEl.classList.remove('hidden');
+    } else {
+      breakSuggestionEl.classList.add('hidden');
+    }
+
+    renderCountdown();
+    stopInterval();
+    intervalId = setInterval(() => {
+      if (isPaused) return;
+      if (remainingSec > 0) {
+        remainingSec -= 1;
+        renderCountdown();
+      } else if (phase === 'study') {
+        playBreakStartChime();
+        enterCountdownPhase('break');
+      } else {
+        playStudyStartChime();
+        if (autoLoopCheckbox.checked) {
+          enterCountdownPhase('study');
+        } else {
+          stopInterval();
+          backToSetup();
+        }
+      }
+    }, 1000);
+  }
+
+  function startFromSetup() {
+    const sMins = Math.min(180, Math.max(1, Number(studyInput.value) || 25));
+    const bMins = Math.min(60, Math.max(1, Number(breakInput.value) || 5));
+    studyInput.value = sMins;
+    breakInput.value = bMins;
+    savePrefs();
+
+    studyDurationSec = sMins * 60;
+    breakDurationSec = bMins * 60;
+    configuredBreakMins = bMins;
+    enterCountdownPhase('study');
+  }
+
+  function togglePause() {
+    isPaused = !isPaused;
+    pauseBtn.textContent = isPaused ? '▶' : '⏸';
+  }
+
+  openBtn.addEventListener('click', openPopup);
+  closeSetupBtn.addEventListener('click', closePopup);
+  closeRunBtn.addEventListener('click', closePopup);
+  backBtn.addEventListener('click', backToSetup);
+  pauseBtn.addEventListener('click', togglePause);
+  startBtn.addEventListener('click', startFromSetup);
+
+  presetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      studyInput.value = btn.dataset.study;
+      breakInput.value = btn.dataset.break;
+      syncPresetHighlight();
+      savePrefs();
+    });
+  });
+
+  studyInput.addEventListener('input', () => { syncPresetHighlight(); savePrefs(); });
+  breakInput.addEventListener('input', () => { syncPresetHighlight(); savePrefs(); });
+  showTipCheckbox.addEventListener('change', savePrefs);
+  autoLoopCheckbox.addEventListener('change', savePrefs);
+
+  document.addEventListener('keydown', (e) => {
+    if (backdrop.classList.contains('hidden')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closePopup();
+    } else if (e.code === 'Space' && !countdownView.classList.contains('hidden')) {
+      e.preventDefault();
+      togglePause();
+    }
+  });
+
+  syncPresetHighlight();
+})();
+
 // Phím tắt D (Hằng ngày), N (Việc mới) và Ctrl + Z (Hoàn tác)
 document.addEventListener('keydown', (e) => {
+  const timerBackdrop = document.getElementById('timer-backdrop');
+  if (timerBackdrop && !timerBackdrop.classList.contains('hidden')) return;
+
   const tag = document.activeElement.tagName;
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
   if (e.altKey) return;

@@ -46,9 +46,14 @@
           <span id="task-count" class="count-pill">0</span>
         </div>
 
-        <span class="shortcut-hint">
-          Phím <kbd>D</kbd>: Hằng ngày · <kbd>N</kbd>: Việc mới
-        </span>
+        <div class="header-right">
+          <span class="shortcut-hint">
+            Phím <kbd>D</kbd>: Hằng ngày · <kbd>N</kbd>: Việc mới
+          </span>
+          <button type="button" id="open-timer-btn" class="timer-trigger-btn" title="Mở bộ đếm thời gian Học & Giải lao">
+            ⏱ Timer
+          </button>
+        </div>
       </header>
 
       <form id="task-form" class="task-composer" novalidate>
@@ -182,6 +187,84 @@
     <button type="button" id="toast-undo-btn" class="toast-btn">
       Hoàn tác <kbd>Ctrl+Z</kbd>
     </button>
+  </div>
+
+  <!-- POP-UP TIMER PHỦ TOÀN BỘ MÀN HÌNH TO-DO LIST -->
+  <div id="timer-backdrop" class="timer-backdrop hidden">
+    <div id="timer-popup" class="timer-popup">
+      <!-- TRẠNG THÁI 1: SETUP -->
+      <div id="timer-setup-view" class="timer-setup-view">
+        <button type="button" id="timer-close-setup" class="timer-top-close" title="Đóng">×</button>
+
+        <div class="timer-setup-container">
+          <div class="timer-popup-head">
+            <h3>Thiết lập Timer</h3>
+            <p>Học xong tự động chuyển thẳng sang đếm ngược giải lao</p>
+          </div>
+
+          <div class="timer-presets">
+            <button type="button" id="timer-preset-25" class="timer-preset-btn active" data-study="25" data-break="5">25 / 5p</button>
+            <button type="button" id="timer-preset-52" class="timer-preset-btn" data-study="52" data-break="17">52 / 17p</button>
+            <button type="button" id="timer-preset-90" class="timer-preset-btn" data-study="90" data-break="20">90 / 20p</button>
+          </div>
+
+          <div class="timer-preset-notes">
+            <div id="timer-note-25" class="timer-note-row active">
+              <strong>25/5p:</strong> Đọc tài liệu, ôn từ vựng, làm bài ngắn hoặc khởi động đầu giờ.
+            </div>
+            <div id="timer-note-52" class="timer-note-row">
+              <strong>52/17p:</strong> Viết code, làm đồ án, viết báo cáo hoặc việc cần tập trung cao.
+            </div>
+            <div id="timer-note-90" class="timer-note-row">
+              <strong>90/20p:</strong> Học kiến thức mới, giải bài khó, nghiên cứu sâu hoặc ôn thi.
+            </div>
+          </div>
+
+          <div class="timer-input-grid">
+            <div class="timer-field">
+              <label for="timer-study-mins">Thời gian học (phút)</label>
+              <input type="number" id="timer-study-mins" min="1" max="180" value="25" />
+            </div>
+            <div class="timer-field">
+              <label for="timer-break-mins">Giải lao (phút)</label>
+              <input type="number" id="timer-break-mins" min="1" max="60" value="5" />
+            </div>
+          </div>
+
+          <div class="timer-options-stack">
+            <label class="timer-check-label">
+              <input type="checkbox" id="timer-show-break-tip" checked />
+              <span>Hiển thị gợi ý thư giãn phù hợp khi sang giờ giải lao</span>
+            </label>
+            <label class="timer-check-label">
+              <input type="checkbox" id="timer-auto-loop" />
+              <span>Tự động lặp lại vòng học tiếp theo sau khi giải lao</span>
+            </label>
+          </div>
+
+          <button type="button" id="timer-start-btn" class="timer-btn-start">▶ Bắt đầu</button>
+        </div>
+      </div>
+
+      <!-- TRẠNG THÁI 2: CHỈ CÒN COUNTDOWN -->
+      <div id="timer-countdown-view" class="timer-countdown-view hidden">
+        <div class="timer-hover-controls">
+          <button type="button" id="timer-pause-btn" class="timer-mini-ctrl" title="Tạm dừng / Tiếp tục">⏸</button>
+          <button type="button" id="timer-back-btn" class="timer-mini-ctrl" title="Chỉnh lại giờ">⚙</button>
+          <button type="button" id="timer-close-run" class="timer-mini-ctrl" title="Đóng">×</button>
+        </div>
+
+        <div class="timer-countdown-container">
+          <span id="timer-phase-pill" class="timer-phase-pill">Đang học</span>
+          <div id="timer-big-clock" class="timer-big-clock">25:00</div>
+          <div id="timer-break-suggestion" class="timer-break-suggestion hidden"></div>
+
+          <div class="timer-progress-bar">
+            <div id="timer-progress-fill" class="timer-progress-fill"></div>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script src="app.js"></script>
