@@ -51,7 +51,7 @@
         </span>
       </header>
 
-      <form id="task-form" class="task-composer">
+      <form id="task-form" class="task-composer" novalidate>
         <input
           type="text"
           id="task-title"
@@ -59,19 +59,95 @@
           required
         />
         <div class="composer-actions">
-          <input
-            type="date"
-            id="task-due-date"
-            title="Chọn ngày thi / hạn chót (không bắt buộc)"
-          />
+          <div id="date-input-group" class="date-input-group" title="Hạn chót dd/mm/yyyy và giờ hh:mm (tùy chọn, mặc định 23:59)">
+            <input
+              type="text"
+              id="date-day"
+              class="date-segment date-2"
+              placeholder="dd"
+              maxlength="2"
+              inputmode="numeric"
+              autocomplete="off"
+              aria-label="Ngày"
+            />
+            <span class="date-sep">/</span>
+            <input
+              type="text"
+              id="date-month"
+              class="date-segment date-2"
+              placeholder="mm"
+              maxlength="2"
+              inputmode="numeric"
+              autocomplete="off"
+              aria-label="Tháng"
+            />
+            <span class="date-sep">/</span>
+            <input
+              type="text"
+              id="date-year"
+              class="date-segment date-4"
+              placeholder="yyyy"
+              maxlength="4"
+              inputmode="numeric"
+              autocomplete="off"
+              aria-label="Năm"
+            />
+            <span class="time-dot">·</span>
+            <input
+              type="text"
+              id="date-hour"
+              class="date-segment date-2"
+              placeholder="hh"
+              maxlength="2"
+              inputmode="numeric"
+              autocomplete="off"
+              aria-label="Giờ"
+            />
+            <span class="date-sep">:</span>
+            <input
+              type="text"
+              id="date-minute"
+              class="date-segment date-2"
+              placeholder="mm"
+              maxlength="2"
+              inputmode="numeric"
+              autocomplete="off"
+              aria-label="Phút"
+            />
+            <button
+              type="button"
+              id="date-picker-btn"
+              class="date-picker-btn"
+              title="Chọn ngày từ lịch"
+              aria-label="Chọn ngày từ lịch"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+            </button>
+            <input
+              type="date"
+              id="task-due-date-native"
+              class="sr-only-date"
+              tabindex="-1"
+              aria-hidden="true"
+            />
+          </div>
+
           <select id="task-priority" title="Mức độ ưu tiên">
-            <option value="P2">Ưu tiên: Trung bình</option>
             <option value="P1">Ưu tiên: Cao</option>
+            <option value="P2" selected>Ưu tiên: Trung bình</option>
             <option value="P3">Ưu tiên: Thấp</option>
           </select>
           <button type="submit" class="btn btn-primary">+ Thêm việc</button>
         </div>
       </form>
+
+      <!-- Thông báo lỗi ngày / giờ không hợp lệ hoặc quá hạn -->
+      <div id="composer-error" class="composer-error hidden" role="alert"></div>
 
       <div class="task-list-wrapper">
         <ul id="task-list" class="task-list"></ul>

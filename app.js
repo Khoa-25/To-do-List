@@ -1,4 +1,7 @@
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_FUTURE_YEARS = 10;
+const HOUR_MS = 60 * 60 * 1000;
+const URGENT_HOURS_THRESHOLD_MS = 36 * HOUR_MS;
 
 // Tầng lưu trữ dữ liệu
 const Storage = {
@@ -46,50 +49,138 @@ const PRIORITY_WEIGHT = {
   P3: 3
 };
 
-// Sắp xếp: Cao -> Trung bình -> Thấp; cùng mức ưu tiên thì việc có ngày gần hơn xếp trước
+// Chuẩn hóa chuỗi ngày giờ để sắp xếp (không có giờ mặc định cuối ngày 23:59)
+function normalizeDueKey(dueDateStr) {
+  return dueDateStr.includes('T') ? dueDateStr : `${dueDateStr}T23:59`;
+}
+
+// Sắp xếp: Cao -> Trung bình -> Thấp; cùng mức ưu tiên thì việc có hạn gần hơn xếp trước
 function sortTasks(list) {
   return [...list].sort((a, b) => {
     const pDiff = (PRIORITY_WEIGHT[a.priority] || 2) - (PRIORITY_WEIGHT[b.priority] || 2);
     if (pDiff !== 0) return pDiff;
 
-    if (a.dueDate && b.dueDate) return a.dueDate.localeCompare(b.dueDate);
+    if (a.dueDate && b.dueDate) {
+      return normalizeDueKey(a.dueDate).localeCompare(normalizeDueKey(b.dueDate));
+    }
     if (a.dueDate) return -1;
     if (b.dueDate) return 1;
     return 0;
   });
 }
 
-// Tính số ngày còn lại đến ngày thi / hạn chót
+// Tính khoảng cách theo lịch thực tế: # năm # tháng # ngày
+function diffCalendarYMD(startDate, endDate) {
+  const y1 = startDate.getFullYear();
+  const m1 = startDate.getMonth();
+  const d1 = startDate.getDate();
+
+  const y2 = endDate.getFullYear();
+  const m2 = endDate.getMonth();
+  const d2 = endDate.getDate();
+
+  let years = y2 - y1;
+  let months = m2 - m1;
+
+  if (d2 < d1) {
+    months -= 1;
+  }
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+
+  const anchorYear = y1 + years + Math.floor((m1 + months) / 12);
+  const anchorMonth = (m1 + months) % 12;
+  const maxAnchorDay = new Date(anchorYear, anchorMonth + 1, 0).getDate();
+  const anchorDate = new Date(anchorYear, anchorMonth, Math.min(d1, maxAnchorDay));
+
+  const days = Math.max(0, Math.round((endDate - anchorDate) / (24 * HOUR_MS)));
+  return { years: Math.max(0, years), months: Math.max(0, months), days };
+}
+
+function formatYMDCountdown(years, months, days) {
+  const parts = [];
+  if (years > 0) parts.push(`${years} năm`);
+  if (months > 0) parts.push(`${months} tháng`);
+  if (days > 0 || parts.length === 0) parts.push(`${days} ngày`);
+  return `Còn ${parts.join(' ')}`;
+}
+
+// Tính đếm ngược 4 nấc: > 3 ngày (# năm # tháng # ngày) -> <= 3 ngày (Vàng hổ phách) -> <= 36 giờ (Đỏ) -> Quá hạn
 function getCountdownInfo(dueDateStr) {
-  const [y, m, d] = dueDateStr.split('-').map(Number);
-  const target = new Date(y, m - 1, d);
+  const hasTime = dueDateStr.includes('T');
+  const [datePart, timePart] = dueDateStr.split('T');
+  const [y, m, d] = datePart.split('-').map(Number);
+
+  let hour = 23;
+  let minute = 59;
+  let second = 59;
+  if (hasTime && timePart) {
+    const [hh, mm] = timePart.split(':').map(Number);
+    hour = hh;
+    minute = mm;
+    second = (hh === 23 && mm === 59) ? 59 : 0;
+  }
+
+  const target = new Date(y, m - 1, d, hour, minute, second);
   const now = new Date();
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const diffDays = Math.round((target - today) / (1000 * 60 * 60 * 24));
+  const diffMs = target.getTime() - now.getTime();
 
   const formattedDate = `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
-  const tooltip = `Ngày: ${formattedDate}`;
+  const formattedTime = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+  const tooltip = hasTime
+    ? `Hạn: ${formattedDate} lúc ${formattedTime}`
+    : `Ngày: ${formattedDate} (23:59)`;
 
-  if (diffDays < 0) {
+  // Nấc 4: Quá hạn
+  if (diffMs <= 0) {
+    const overdueHours = Math.floor(Math.abs(diffMs) / HOUR_MS);
+    const text =
+      overdueHours < 24
+        ? `Quá hạn ${Math.max(1, overdueHours)} giờ`
+        : `Quá hạn ${Math.floor(overdueHours / 24)} ngày`;
+    return { text, className: 'countdown-overdue', tooltip };
+  }
+
+  // Nấc 3: <= 36 giờ -> Đếm theo giờ / phút, màu đỏ phát sáng
+  if (diffMs <= URGENT_HOURS_THRESHOLD_MS) {
+    const totalMinutes = Math.ceil(diffMs / (60 * 1000));
+    if (totalMinutes < 60) {
+      return {
+        text: `Còn ${Math.max(1, totalMinutes)} phút`,
+        className: 'countdown-urgent',
+        tooltip
+      };
+    }
+    const hoursLeft = Math.ceil(diffMs / HOUR_MS);
     return {
-      text: `Quá hạn ${Math.abs(diffDays)} ngày`,
-      className: 'countdown-overdue',
+      text: `Còn ${hoursLeft} giờ`,
+      className: 'countdown-urgent',
       tooltip
     };
   }
-  if (diffDays === 0) {
-    return { text: 'Hôm nay', className: 'countdown-urgent', tooltip };
-  }
-  if (diffDays === 1) {
-    return { text: 'Ngày mai', className: 'countdown-urgent', tooltip };
-  }
+
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const targetMidnight = new Date(y, m - 1, d);
+  const diffDays = Math.round((targetMidnight - todayMidnight) / (24 * HOUR_MS));
+
+  // Nấc 2: <= 3 ngày (và > 36 giờ) -> Còn # ngày, màu vàng hổ phách Sắc độ 1
   if (diffDays <= 3) {
-    return { text: `Còn ${diffDays} ngày`, className: 'countdown-urgent', tooltip };
+    return {
+      text: `Còn ${diffDays} ngày`,
+      className: 'countdown-warning',
+      tooltip
+    };
   }
-  if (diffDays <= 7) {
-    return { text: `Còn ${diffDays} ngày`, className: 'countdown-soon', tooltip };
-  }
-  return { text: `Còn ${diffDays} ngày`, className: 'countdown-normal', tooltip };
+
+  // Nấc 1: > 3 ngày -> Còn # năm # tháng # ngày (ẩn số 0)
+  const { years, months, days } = diffCalendarYMD(todayMidnight, targetMidnight);
+  return {
+    text: formatYMDCountdown(years, months, days),
+    className: 'countdown-normal',
+    tooltip
+  };
 }
 
 function formatDateKey(dateObj) {
@@ -144,8 +235,16 @@ const dailyList = document.getElementById('daily-list');
 const taskCount = document.getElementById('task-count');
 const taskForm = document.getElementById('task-form');
 const taskTitleInput = document.getElementById('task-title');
-const taskDueDateInput = document.getElementById('task-due-date');
+const dateInputGroup = document.getElementById('date-input-group');
+const dateDayInput = document.getElementById('date-day');
+const dateMonthInput = document.getElementById('date-month');
+const dateYearInput = document.getElementById('date-year');
+const dateHourInput = document.getElementById('date-hour');
+const dateMinuteInput = document.getElementById('date-minute');
+const datePickerBtn = document.getElementById('date-picker-btn');
+const taskDueDateNative = document.getElementById('task-due-date-native');
 const taskPrioritySelect = document.getElementById('task-priority');
+const composerErrorEl = document.getElementById('composer-error');
 const taskList = document.getElementById('task-list');
 
 const completedToggleBtn = document.getElementById('completed-toggle');
@@ -158,13 +257,567 @@ const undoToast = document.getElementById('undo-toast');
 const toastMessage = document.getElementById('toast-message');
 const toastUndoBtn = document.getElementById('toast-undo-btn');
 
+const ALL_DATE_SEGMENTS = [
+  dateDayInput,
+  dateMonthInput,
+  dateYearInput,
+  dateHourInput,
+  dateMinuteInput
+];
+
+function showComposerError(msg, invalidSegmentEl = null) {
+  composerErrorEl.textContent = msg;
+  composerErrorEl.classList.remove('hidden');
+  dateInputGroup.classList.add('input-error');
+  ALL_DATE_SEGMENTS.forEach((el) => el.classList.remove('segment-error'));
+  if (invalidSegmentEl) {
+    invalidSegmentEl.classList.add('segment-error');
+  }
+}
+
+function clearComposerError() {
+  composerErrorEl.textContent = '';
+  composerErrorEl.classList.add('hidden');
+  dateInputGroup.classList.remove('input-error');
+  ALL_DATE_SEGMENTS.forEach((el) => el.classList.remove('segment-error'));
+}
+
+function clearDateSegments() {
+  ALL_DATE_SEGMENTS.forEach((el) => {
+    el.value = '';
+  });
+  taskDueDateNative.value = '';
+  clearComposerError();
+}
+
+function getMaxDaysInMonth(month, year = null) {
+  if (month === 2) {
+    if (year !== null) {
+      const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+      return isLeap ? 29 : 28;
+    }
+    return 29;
+  }
+  if ([4, 6, 9, 11].includes(month)) return 30;
+  return 31;
+}
+
+function syncNativePickerFromSegments() {
+  const d = dateDayInput.value.padStart(2, '0');
+  const m = dateMonthInput.value.padStart(2, '0');
+  const y = dateYearInput.value;
+  if (dateDayInput.value && dateMonthInput.value && y.length === 4) {
+    taskDueDateNative.value = `${y}-${m}-${d}`;
+  } else {
+    taskDueDateNative.value = '';
+  }
+}
+
+// Kiểm tra toàn bộ ngày & giờ khi đã nhập đủ dd / mm / yyyy (và hh : mm nếu có)
+function checkFullDateTimeIfComplete(focusEl) {
+  if (
+    dateDayInput.value.length !== 2 ||
+    dateMonthInput.value.length !== 2 ||
+    dateYearInput.value.length !== 4
+  ) {
+    return true;
+  }
+
+  const dStr = dateDayInput.value;
+  const mStr = dateMonthInput.value;
+  const yStr = dateYearInput.value;
+  const day = Number(dStr);
+  const month = Number(mStr);
+  const year = Number(yStr);
+
+  if (day < 1 || day > 31) {
+    showComposerError('Ngày không hợp lệ.', dateDayInput);
+    dateDayInput.focus();
+    dateDayInput.select();
+    return false;
+  }
+
+  if (month < 1 || month > 12) {
+    showComposerError('Ngày không hợp lệ.', dateMonthInput);
+    dateMonthInput.focus();
+    dateMonthInput.select();
+    return false;
+  }
+
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const maxYear = currentYear + MAX_FUTURE_YEARS;
+  if (year < currentYear || year > maxYear) {
+    showComposerError('Ngày không hợp lệ.', dateYearInput);
+    dateYearInput.focus();
+    dateYearInput.select();
+    return false;
+  }
+
+  const maxDays = getMaxDaysInMonth(month, year);
+  if (day > maxDays) {
+    showComposerError('Ngày không hợp lệ.', focusEl);
+    focusEl.focus();
+    focusEl.select();
+    return false;
+  }
+
+  const hRaw = dateHourInput.value;
+  const minRaw = dateMinuteInput.value;
+  const hasAnyTime = hRaw.length > 0 || minRaw.length > 0;
+
+  let hour = 23;
+  let minute = 59;
+  let second = 59;
+
+  if (hasAnyTime) {
+    if (hRaw.length === 2) {
+      hour = Number(hRaw);
+      if (hour > 23) {
+        showComposerError('Giờ không hợp lệ.', dateHourInput);
+        dateHourInput.focus();
+        dateHourInput.select();
+        return false;
+      }
+    }
+    if (minRaw.length === 2) {
+      minute = Number(minRaw);
+      if (minute > 59) {
+        showComposerError('Giờ không hợp lệ.', dateMinuteInput);
+        dateMinuteInput.focus();
+        dateMinuteInput.select();
+        return false;
+      }
+    } else if (hRaw.length === 2 && minRaw.length === 0) {
+      minute = 0;
+    }
+    second = hour === 23 && minute === 59 ? 59 : 0;
+  }
+
+  const target = new Date(year, month - 1, day, hour, minute, second);
+  if (target <= now) {
+    showComposerError('Ngày đã quá hạn.', focusEl);
+    focusEl.focus();
+    focusEl.select();
+    return false;
+  }
+
+  clearComposerError();
+  syncNativePickerFromSegments();
+  return true;
+}
+
+// Kiểm tra tức thì ngăn Ngày (dd)
+function validateDayNow() {
+  if (dateDayInput.value.length !== 2) return true;
+  const day = Number(dateDayInput.value);
+
+  if (day < 1 || day > 31) {
+    showComposerError('Ngày không hợp lệ.', dateDayInput);
+    dateDayInput.focus();
+    dateDayInput.select();
+    return false;
+  }
+
+  if (dateMonthInput.value.length === 2) {
+    const month = Number(dateMonthInput.value);
+    if (month >= 1 && month <= 12) {
+      const year = dateYearInput.value.length === 4 ? Number(dateYearInput.value) : null;
+      const maxDays = getMaxDaysInMonth(month, year);
+      if (day > maxDays) {
+        showComposerError('Ngày không hợp lệ.', dateDayInput);
+        dateDayInput.focus();
+        dateDayInput.select();
+        return false;
+      }
+    }
+  }
+
+  clearComposerError();
+  return checkFullDateTimeIfComplete(dateDayInput);
+}
+
+// Kiểm tra tức thì ngăn Tháng (mm)
+function validateMonthNow() {
+  if (dateMonthInput.value.length !== 2) return true;
+  const month = Number(dateMonthInput.value);
+
+  if (month < 1 || month > 12) {
+    showComposerError('Ngày không hợp lệ.', dateMonthInput);
+    dateMonthInput.focus();
+    dateMonthInput.select();
+    return false;
+  }
+
+  if (dateDayInput.value.length >= 1) {
+    const day = Number(dateDayInput.value);
+    const year = dateYearInput.value.length === 4 ? Number(dateYearInput.value) : null;
+    const maxDays = getMaxDaysInMonth(month, year);
+    if (day > maxDays) {
+      showComposerError('Ngày không hợp lệ.', dateMonthInput);
+      dateMonthInput.focus();
+      dateMonthInput.select();
+      return false;
+    }
+  }
+
+  clearComposerError();
+  return checkFullDateTimeIfComplete(dateMonthInput);
+}
+
+// Kiểm tra tức thì ngăn Giờ (hh)
+function validateHourNow() {
+  if (dateHourInput.value.length !== 2) return true;
+  const hour = Number(dateHourInput.value);
+
+  if (hour > 23) {
+    showComposerError('Giờ không hợp lệ.', dateHourInput);
+    dateHourInput.focus();
+    dateHourInput.select();
+    return false;
+  }
+
+  clearComposerError();
+  return checkFullDateTimeIfComplete(dateHourInput);
+}
+
+// Kiểm tra tức thì ngăn Phút (mm)
+function validateMinuteNow() {
+  if (dateMinuteInput.value.length !== 2) return true;
+  const minute = Number(dateMinuteInput.value);
+
+  if (minute > 59) {
+    showComposerError('Giờ không hợp lệ.', dateMinuteInput);
+    dateMinuteInput.focus();
+    dateMinuteInput.select();
+    return false;
+  }
+
+  clearComposerError();
+  return checkFullDateTimeIfComplete(dateMinuteInput);
+}
+
+// Kiểm tra toàn bộ khi bấm "+ Thêm việc"
+function validateSegmentedDateTimeOnSubmit() {
+  const dRaw = dateDayInput.value.trim();
+  const mRaw = dateMonthInput.value.trim();
+  const yRaw = dateYearInput.value.trim();
+  const hRaw = dateHourInput.value.trim();
+  const minRaw = dateMinuteInput.value.trim();
+
+  if (!dRaw && !mRaw && !yRaw && !hRaw && !minRaw) {
+    return { dueValue: null };
+  }
+
+  if (dRaw.length === 1) dateDayInput.value = dRaw.padStart(2, '0');
+  if (mRaw.length === 1) dateMonthInput.value = mRaw.padStart(2, '0');
+
+  if (!dateDayInput.value) {
+    return { error: 'Ngày không hợp lệ.', focusEl: dateDayInput };
+  }
+  if (!validateDayNow()) {
+    return { handled: true };
+  }
+
+  if (!dateMonthInput.value) {
+    return { error: 'Ngày không hợp lệ.', focusEl: dateMonthInput };
+  }
+  if (!validateMonthNow()) {
+    return { handled: true };
+  }
+
+  if (yRaw.length !== 4) {
+    return { error: 'Ngày không hợp lệ.', focusEl: dateYearInput };
+  }
+
+  // Xử lý giờ phút nếu có nhập
+  const hasAnyTime = hRaw.length > 0 || minRaw.length > 0;
+  if (hasAnyTime) {
+    if (!hRaw && minRaw) {
+      return { error: 'Giờ không hợp lệ.', focusEl: dateHourInput };
+    }
+    if (hRaw.length === 1) dateHourInput.value = hRaw.padStart(2, '0');
+    if (!validateHourNow()) {
+      return { handled: true };
+    }
+
+    if (!minRaw) {
+      dateMinuteInput.value = '00';
+    } else if (minRaw.length === 1) {
+      dateMinuteInput.value = minRaw.padStart(2, '0');
+    }
+    if (!validateMinuteNow()) {
+      return { handled: true };
+    }
+  }
+
+  if (!checkFullDateTimeIfComplete(hasAnyTime ? dateHourInput : dateYearInput)) {
+    return { handled: true };
+  }
+
+  const dateIso = `${yRaw}-${dateMonthInput.value}-${dateDayInput.value}`;
+  if (hasAnyTime) {
+    return { dueValue: `${dateIso}T${dateHourInput.value}:${dateMinuteInput.value}` };
+  }
+  return { dueValue: dateIso };
+}
+
+// Xử lý dán chuỗi ngày hoặc ngày giờ (vd: 5/12/2026, 05/12/2026 14:30)
+function handleDatePaste(e) {
+  const pasted = (e.clipboardData || window.clipboardData).getData('text').trim();
+  const fullMatch = /^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})(?:[\s,T]+(\d{1,2}):(\d{1,2}))?$/.exec(pasted);
+  const digitMatch = /^(\d{2})(\d{2})(\d{4})$/.exec(pasted);
+
+  if (fullMatch) {
+    e.preventDefault();
+    clearComposerError();
+    dateDayInput.value = fullMatch[1].padStart(2, '0');
+    dateMonthInput.value = fullMatch[2].padStart(2, '0');
+    dateYearInput.value = fullMatch[3];
+    if (fullMatch[4] && fullMatch[5]) {
+      dateHourInput.value = fullMatch[4].padStart(2, '0');
+      dateMinuteInput.value = fullMatch[5].padStart(2, '0');
+    }
+    if (validateDayNow() && validateMonthNow() && validateHourNow() && validateMinuteNow()) {
+      checkFullDateTimeIfComplete(fullMatch[4] ? dateMinuteInput : dateYearInput);
+    }
+  } else if (digitMatch) {
+    e.preventDefault();
+    clearComposerError();
+    dateDayInput.value = digitMatch[1];
+    dateMonthInput.value = digitMatch[2];
+    dateYearInput.value = digitMatch[3];
+    if (validateDayNow() && validateMonthNow()) {
+      checkFullDateTimeIfComplete(dateYearInput);
+    }
+  }
+}
+
+ALL_DATE_SEGMENTS.forEach((el) => {
+  el.addEventListener('paste', handleDatePaste);
+});
+
+// Ngăn Ngày (dd)
+dateDayInput.addEventListener('input', () => {
+  clearComposerError();
+  dateDayInput.value = dateDayInput.value.replace(/\D/g, '').slice(0, 2);
+  syncNativePickerFromSegments();
+  if (dateDayInput.value.length === 2 && validateDayNow()) {
+    dateMonthInput.focus();
+    dateMonthInput.select();
+  }
+});
+
+dateDayInput.addEventListener('keydown', (e) => {
+  if (e.key === '/') {
+    e.preventDefault();
+    if (dateDayInput.value.length === 1) {
+      dateDayInput.value = dateDayInput.value.padStart(2, '0');
+    }
+    if (dateDayInput.value.length === 2 && !validateDayNow()) return;
+    dateMonthInput.focus();
+    dateMonthInput.select();
+  } else if (e.key === 'ArrowRight' && dateDayInput.selectionStart === dateDayInput.value.length) {
+    e.preventDefault();
+    dateMonthInput.focus();
+  }
+});
+
+dateDayInput.addEventListener('blur', () => {
+  if (dateDayInput.value.length === 1) {
+    dateDayInput.value = dateDayInput.value.padStart(2, '0');
+    syncNativePickerFromSegments();
+    validateDayNow();
+  }
+});
+
+// Ngăn Tháng (mm)
+dateMonthInput.addEventListener('input', () => {
+  clearComposerError();
+  dateMonthInput.value = dateMonthInput.value.replace(/\D/g, '').slice(0, 2);
+  syncNativePickerFromSegments();
+  if (dateMonthInput.value.length === 2 && validateMonthNow()) {
+    dateYearInput.focus();
+    dateYearInput.select();
+  }
+});
+
+dateMonthInput.addEventListener('keydown', (e) => {
+  if (e.key === '/') {
+    e.preventDefault();
+    if (dateMonthInput.value.length === 1) {
+      dateMonthInput.value = dateMonthInput.value.padStart(2, '0');
+    }
+    if (dateMonthInput.value.length === 2 && !validateMonthNow()) return;
+    dateYearInput.focus();
+    dateYearInput.select();
+  } else if (e.key === 'Backspace' && dateMonthInput.value === '') {
+    e.preventDefault();
+    dateDayInput.focus();
+  } else if (e.key === 'ArrowLeft' && dateMonthInput.selectionStart === 0) {
+    e.preventDefault();
+    dateDayInput.focus();
+  } else if (e.key === 'ArrowRight' && dateMonthInput.selectionStart === dateMonthInput.value.length) {
+    e.preventDefault();
+    dateYearInput.focus();
+  }
+});
+
+dateMonthInput.addEventListener('blur', () => {
+  if (dateMonthInput.value.length === 1) {
+    dateMonthInput.value = dateMonthInput.value.padStart(2, '0');
+    syncNativePickerFromSegments();
+    validateMonthNow();
+  }
+});
+
+// Ngăn Năm (yyyy) — giới hạn 10 năm tính từ năm hiện tại
+dateYearInput.addEventListener('input', () => {
+  clearComposerError();
+  dateYearInput.value = dateYearInput.value.replace(/\D/g, '').slice(0, 4);
+  syncNativePickerFromSegments();
+  if (dateYearInput.value.length === 4) {
+    const year = Number(dateYearInput.value);
+    const currentYear = new Date().getFullYear();
+    const maxYear = currentYear + MAX_FUTURE_YEARS;
+    if (year < currentYear || year > maxYear) {
+      showComposerError('Ngày không hợp lệ.', dateYearInput);
+      dateYearInput.focus();
+      dateYearInput.select();
+      return;
+    }
+    checkFullDateTimeIfComplete(dateYearInput);
+  }
+});
+
+dateYearInput.addEventListener('keydown', (e) => {
+  if (e.key === ':' || (e.key === ' ' && dateYearInput.value.length === 4)) {
+    e.preventDefault();
+    dateHourInput.focus();
+    dateHourInput.select();
+  } else if (e.key === 'Backspace' && dateYearInput.value === '') {
+    e.preventDefault();
+    dateMonthInput.focus();
+  } else if (e.key === 'ArrowLeft' && dateYearInput.selectionStart === 0) {
+    e.preventDefault();
+    dateMonthInput.focus();
+  } else if (e.key === 'ArrowRight' && dateYearInput.selectionStart === dateYearInput.value.length) {
+    e.preventDefault();
+    dateHourInput.focus();
+  }
+});
+
+// Ngăn Giờ (hh)
+dateHourInput.addEventListener('input', () => {
+  clearComposerError();
+  dateHourInput.value = dateHourInput.value.replace(/\D/g, '').slice(0, 2);
+  if (dateHourInput.value.length === 2 && validateHourNow()) {
+    dateMinuteInput.focus();
+    dateMinuteInput.select();
+  }
+});
+
+dateHourInput.addEventListener('keydown', (e) => {
+  if (e.key === ':') {
+    e.preventDefault();
+    if (dateHourInput.value.length === 1) {
+      dateHourInput.value = dateHourInput.value.padStart(2, '0');
+    }
+    if (dateHourInput.value.length === 2 && !validateHourNow()) return;
+    dateMinuteInput.focus();
+    dateMinuteInput.select();
+  } else if (e.key === 'Backspace' && dateHourInput.value === '') {
+    e.preventDefault();
+    dateYearInput.focus();
+  } else if (e.key === 'ArrowLeft' && dateHourInput.selectionStart === 0) {
+    e.preventDefault();
+    dateYearInput.focus();
+  } else if (e.key === 'ArrowRight' && dateHourInput.selectionStart === dateHourInput.value.length) {
+    e.preventDefault();
+    dateMinuteInput.focus();
+  }
+});
+
+dateHourInput.addEventListener('blur', () => {
+  if (dateHourInput.value.length === 1) {
+    dateHourInput.value = dateHourInput.value.padStart(2, '0');
+    validateHourNow();
+  }
+});
+
+// Ngăn Phút (mm)
+dateMinuteInput.addEventListener('input', () => {
+  clearComposerError();
+  dateMinuteInput.value = dateMinuteInput.value.replace(/\D/g, '').slice(0, 2);
+  if (dateMinuteInput.value.length === 2) {
+    validateMinuteNow();
+  }
+});
+
+dateMinuteInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Backspace' && dateMinuteInput.value === '') {
+    e.preventDefault();
+    dateHourInput.focus();
+  } else if (e.key === 'ArrowLeft' && dateMinuteInput.selectionStart === 0) {
+    e.preventDefault();
+    dateHourInput.focus();
+  }
+});
+
+dateMinuteInput.addEventListener('blur', () => {
+  if (dateMinuteInput.value.length === 1) {
+    dateMinuteInput.value = dateMinuteInput.value.padStart(2, '0');
+    validateMinuteNow();
+  }
+});
+
+// Bấm vào vùng trống trên khung ngày giờ sẽ tự focus vào ô đang thiếu
+dateInputGroup.addEventListener('click', (e) => {
+  if (
+    e.target === dateInputGroup ||
+    e.target.classList.contains('date-sep') ||
+    e.target.classList.contains('time-dot')
+  ) {
+    if (!dateDayInput.value) dateDayInput.focus();
+    else if (!dateMonthInput.value) dateMonthInput.focus();
+    else if (!dateYearInput.value) dateYearInput.focus();
+    else if (!dateHourInput.value) dateHourInput.focus();
+    else dateMinuteInput.focus();
+  }
+});
+
+// Mở lịch chọn ngày khi bấm biểu tượng lịch (đồng bộ giới hạn 10 năm)
+datePickerBtn.onclick = () => {
+  const maxYear = new Date().getFullYear() + MAX_FUTURE_YEARS;
+  taskDueDateNative.min = getTodayKey();
+  taskDueDateNative.max = `${maxYear}-12-31`;
+  if (typeof taskDueDateNative.showPicker === 'function') {
+    taskDueDateNative.showPicker();
+  } else {
+    taskDueDateNative.click();
+  }
+};
+
+// Đồng bộ ngày chọn từ lịch vào 3 ngăn dd / mm / yyyy
+taskDueDateNative.addEventListener('change', () => {
+  clearComposerError();
+  if (taskDueDateNative.value) {
+    const [y, m, d] = taskDueDateNative.value.split('-');
+    dateDayInput.value = d;
+    dateMonthInput.value = m;
+    dateYearInput.value = y;
+    checkFullDateTimeIfComplete(dateYearInput);
+  } else {
+    clearDateSegments();
+  }
+});
+
 // Đồng bộ trạng thái việc hằng ngày hôm qua & hôm nay
 function syncDailySnapshotAndReminder() {
   const today = getTodayKey();
   const yesterday = getYesterdayKey();
   const snapshot = Storage.getDailySnapshot();
 
-  // Nếu snapshot lưu lại đúng là của ngày hôm qua -> kiểm tra các việc chưa hoàn thành
   if (snapshot && snapshot.date === yesterday) {
     const unfinishedTitles = (snapshot.tasks || [])
       .filter((t) => !t.done)
@@ -180,7 +833,6 @@ function syncDailySnapshotAndReminder() {
     }
   }
 
-  // Cập nhật snapshot của ngày hôm nay
   Storage.saveDailySnapshot({
     date: today,
     tasks: dailyTasks.map((item) => ({
@@ -339,7 +991,6 @@ function renderDaily() {
     li.draggable = true;
     li.dataset.id = item.id;
 
-    // Sự kiện kéo thả chuột sắp xếp thứ tự
     li.ondragstart = (e) => {
       draggedDailyId = item.id;
       li.classList.add('dragging');
@@ -600,12 +1251,28 @@ function deleteDailyTask(id) {
 taskForm.onsubmit = (e) => {
   e.preventDefault();
   const title = taskTitleInput.value.trim();
-  if (!title) return;
+  if (!title) {
+    taskTitleInput.focus();
+    return;
+  }
+
+  const parsedDateTime = validateSegmentedDateTimeOnSubmit();
+  if (parsedDateTime.handled) return;
+  if (parsedDateTime.error) {
+    showComposerError(parsedDateTime.error, parsedDateTime.focusEl);
+    if (parsedDateTime.focusEl) {
+      parsedDateTime.focusEl.focus();
+      parsedDateTime.focusEl.select();
+    }
+    return;
+  }
+
+  clearComposerError();
 
   tasks.unshift({
     id: crypto.randomUUID(),
     title,
-    dueDate: taskDueDateInput.value || null,
+    dueDate: parsedDateTime.dueValue,
     priority: taskPrioritySelect.value,
     createdAt: new Date().toISOString()
   });
@@ -613,7 +1280,7 @@ taskForm.onsubmit = (e) => {
   tasks = sortTasks(tasks);
   Storage.saveTasks(tasks);
   taskTitleInput.value = '';
-  taskDueDateInput.value = '';
+  clearDateSegments();
   renderTasks();
 };
 
@@ -707,7 +1374,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-// Tự động cập nhật qua ngày mới & dọn mục quá 30 ngày
+// Tự động cập nhật đếm ngược giờ/ngày khi qua phút/ngày mới & dọn mục quá 30 ngày
 setInterval(() => {
   const latestDay = getTodayKey();
   if (latestDay !== currentDayKey) {
@@ -715,6 +1382,9 @@ setInterval(() => {
     syncDailySnapshotAndReminder();
     renderYesterdayReminder();
     renderDaily();
+  }
+
+  if (!taskList.querySelector('.inline-edit-input')) {
     renderTasks();
   }
 

@@ -294,7 +294,7 @@ kbd {
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -303,8 +303,8 @@ kbd {
   box-shadow: 0 0 0 3px rgba(47, 129, 247, 0.2);
 }
 
-.task-composer input[type="text"] {
-  flex: 1 1 160px;
+.task-composer > input[type="text"] {
+  flex: 1 1 150px;
   background: transparent;
   border: none;
   padding: 6px 8px;
@@ -312,7 +312,7 @@ kbd {
   min-width: 0;
 }
 
-.task-composer input[type="text"]:focus {
+.task-composer > input[type="text"]:focus {
   box-shadow: none;
 }
 
@@ -322,6 +322,119 @@ kbd {
   flex-wrap: wrap;
   gap: 6px;
   margin-left: auto;
+}
+
+/* Khung nhập ngày giờ 5 ngăn (dd / mm / yyyy · hh : mm) + nút lịch */
+.date-input-group {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 0 4px 0 6px;
+  cursor: text;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.date-input-group:hover {
+  border-color: var(--border-hover);
+}
+
+.date-input-group:focus-within {
+  border-color: var(--primary);
+}
+
+.date-input-group.input-error {
+  border-color: #FF6B8B;
+  box-shadow: 0 0 0 2px rgba(255, 107, 139, 0.2);
+}
+
+.date-input-group input.date-segment {
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 1px;
+  font-size: 0.81rem;
+  color: var(--text);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.date-input-group input.date-segment:focus {
+  outline: none;
+  background: rgba(88, 166, 255, 0.1);
+}
+
+.date-input-group input.date-segment.segment-error {
+  color: #FF6B8B;
+  background: rgba(255, 107, 139, 0.16);
+}
+
+.date-input-group input.date-2 {
+  width: 22px;
+}
+
+.date-input-group input.date-4 {
+  width: 36px;
+}
+
+.date-sep {
+  color: var(--muted);
+  font-size: 0.8rem;
+  user-select: none;
+  pointer-events: none;
+  padding: 0 1px;
+}
+
+.time-dot {
+  color: var(--daily-accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  user-select: none;
+  pointer-events: none;
+  padding: 0 3px;
+  opacity: 0.85;
+}
+
+.date-picker-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px 5px;
+  margin-left: 3px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.date-picker-btn:hover {
+  color: var(--daily-accent);
+  background: rgba(88, 166, 255, 0.12);
+}
+
+.sr-only-date {
+  position: absolute;
+  width: 0;
+  height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Thông báo lỗi ngay dưới thanh nhập */
+.composer-error {
+  font-size: 0.78rem;
+  color: #FF6B8B;
+  background: rgba(255, 107, 139, 0.1);
+  border: 1px solid rgba(255, 107, 139, 0.35);
+  border-radius: 7px;
+  padding: 6px 11px;
+  margin-top: -6px;
+  margin-bottom: 12px;
 }
 
 /* Inputs & Buttons */
@@ -334,21 +447,6 @@ input, select {
   background: var(--input-bg);
   color: var(--text);
   transition: border-color 0.15s ease;
-}
-
-input[type="date"] {
-  padding: 6px 9px;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-input[type="date"]::-webkit-calendar-picker-indicator {
-  cursor: pointer;
-  opacity: 0.75;
-}
-
-input[type="date"]::-webkit-calendar-picker-indicator:hover {
-  opacity: 1;
 }
 
 input::placeholder {
@@ -521,7 +619,7 @@ input:focus, select:focus {
   flex-shrink: 0;
 }
 
-/* Nhãn mức độ ưu tiên — Option 6 + Căn đều độ rộng */
+/* Nhãn mức độ ưu tiên — Linear Neon Glass (Option 1) */
 .badge {
   font-size: 0.72rem;
   padding: 2px 9px;
@@ -536,50 +634,62 @@ input:focus, select:focus {
 }
 
 .badge-P1 {
-  background: #12161D;
-  color: #FF7B72;
-  border-color: rgba(255, 123, 114, 0.4);
+  background: rgba(255, 107, 139, 0.14);
+  color: #FF6B8B;
+  border-color: rgba(255, 107, 139, 0.42);
 }
 
 .badge-P2 {
-  background: #12161D;
-  color: #58A6FF;
-  border-color: rgba(88, 166, 255, 0.4);
+  background: rgba(122, 162, 247, 0.14);
+  color: #7AA2F7;
+  border-color: rgba(122, 162, 247, 0.42);
 }
 
 .badge-P3 {
-  background: #12161D;
-  color: #3FB950;
-  border-color: rgba(63, 185, 80, 0.4);
+  background: rgba(65, 224, 155, 0.12);
+  color: #41E09B;
+  border-color: rgba(65, 224, 155, 0.38);
 }
 
-/* Nhãn đếm ngược ngày thi / hạn chót */
+/* Nhãn đếm ngược ngày thi / hạn chót (4 nấc) */
 .badge-countdown {
   min-width: auto;
-  padding: 2px 8px;
-  background: #12161D;
+  padding: 2px 9px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   cursor: default;
 }
 
+/* Nấc 1: > 3 ngày */
 .countdown-normal {
-  color: #79C0FF;
-  border-color: rgba(121, 192, 255, 0.35);
+  background: rgba(154, 165, 206, 0.08);
+  color: #9AA5CE;
+  border-color: rgba(154, 165, 206, 0.25);
 }
 
-.countdown-soon {
+/* Nấc 2: <= 3 ngày và > 36 giờ — Vàng hổ phách Sắc độ 1 (#E3B341) */
+.countdown-warning {
+  background: rgba(227, 179, 65, 0.15);
   color: #E3B341;
-  border-color: rgba(227, 179, 65, 0.4);
+  border-color: rgba(227, 179, 65, 0.48);
+  box-shadow: 0 0 8px rgba(227, 179, 65, 0.14);
+  font-weight: 600;
 }
 
+/* Nấc 3: <= 36 giờ — Đỏ san hô phát sáng (#FF757F) */
 .countdown-urgent {
-  color: #FF7B72;
-  border-color: rgba(255, 123, 114, 0.45);
+  background: rgba(255, 117, 127, 0.18);
+  color: #FF757F;
+  border-color: rgba(255, 117, 127, 0.55);
+  box-shadow: 0 0 10px rgba(255, 117, 127, 0.2);
+  font-weight: 600;
 }
 
+/* Nấc 4: Quá hạn */
 .countdown-overdue {
+  background: rgba(139, 148, 158, 0.08);
   color: #8B949E;
-  border-color: rgba(139, 148, 158, 0.32);
+  border-color: rgba(139, 148, 158, 0.26);
 }
 
 .delete-btn {
