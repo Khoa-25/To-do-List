@@ -1,4 +1,4 @@
-# To-do List — v2.1
+# To-do List v2.1
 
 Ứng dụng quản lý công việc cá nhân giao diện tối (Dark Mode), hoạt động hoàn toàn ngoại tuyến (`localStorage`), hỗ trợ chạy trực tiếp trên trình duyệt hoặc đóng gói thành ứng dụng desktop độc lập trên Windows.
 
