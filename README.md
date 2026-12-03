@@ -1,4 +1,4 @@
-# To-do List (v3.2)
+# To-do List (v3.3)
 
 Ứng dụng quản lý công việc cá nhân và bộ đếm thời gian tập trung chạy trực tiếp trên trình duyệt (HTML/CSS/JS thuần, lưu trữ offline qua `localStorage`).
 
@@ -19,7 +19,7 @@
 * **Sửa nhanh tại chỗ:** Nhấp đúp chuột vào tên bất kỳ mục nào để chỉnh sửa trực tiếp.
 
 ### 3. Bộ đếm Học & Giải lao (Focus Timer)
-* **Preset tích hợp:** `25/5p`, `52/17p`, `90/20p` kèm gợi ý mục đích sử dụng hoặc tùy chỉnh số phút tự do.
+* **Quản lý Preset linh hoạt:** Tích hợp sẵn `25/5p`, `52/17p`, `90/20p` cùng nút `? Gợi ý` đóng/mở gọn gàng. Cho phép lưu thêm các mốc thời gian tự tạo (`+ Lưu mẫu này`), xóa lẻ từng mẫu bất kỳ và khôi phục lại các mẫu mặc định bị thiếu (`↺ Khôi phục mặc định`).
 * **Chuyển phiên tự động:** Hết giờ học tự chuyển sang giải lao với 2 âm báo riêng biệt, kèm gợi ý thư giãn và tùy chọn tự động lặp vòng.
 * **Chế độ thu nhỏ (Mini-Timer):** Thu gọn đồng hồ thành thẻ nổi ở góc dưới bên phải để vừa theo dõi giờ vừa thao tác trên danh sách việc.
 
