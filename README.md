@@ -1,46 +1,65 @@
-# To-do List v3.0 (Desktop App)
+# To-do List (v3.1)
 
-Ứng dụng quản lý công việc cá nhân và thói quen hằng ngày tối giản trên nền tối (Dark Mode), đóng gói chạy độc lập trên máy tính bằng Python (`pywebview`) kết hợp HTML/CSS/JavaScript thuần.
+Ứng dụng quản lý công việc cá nhân, thói quen hằng ngày và lịch trình sự kiện tối giản, giao diện tối (Dark Mode) hiện đại, lưu trữ dữ liệu cục bộ trên trình duyệt (`localStorage`) và hoạt động mượt mà không cần cài đặt backend.
 
-## Tính năng chính
+## ✨ Tính năng nổi bật
 
-### 1. Quản lý Việc hằng ngày (Daily Habits)
-- **Tự động làm mới mỗi ngày:** Các đầu việc lặp lại hằng ngày tự động bỏ dấu tích khi bước sang ngày mới để bắt đầu chu kỳ tiếp theo.
-- **Nhắc nhở việc chưa hoàn thành hôm qua:** Hiển thị thông báo đầu ngày nếu hôm qua còn thói quen chưa hoàn thành.
-- **Sắp xếp linh hoạt:** Hỗ trợ kéo thả (`⋮⋮`) để thay đổi thứ tự ưu tiên các thói quen hằng ngày.
+### 1. Quản lý Sự kiện (Events) & Việc cần làm (Tasks)
+* **Phân loại tách biệt:** Chuyển đổi linh hoạt giữa chế độ **Việc làm** và **Sự kiện** ngay trên thanh nhập liệu.
+* **Ghim & Sắp xếp thông minh:**
+  * **Sự kiện** luôn được ghim lên đầu danh sách và tự động sắp xếp theo mốc thời gian gần nhất.
+  * **Việc cần làm** tự động phân loại theo mức độ ưu tiên (**Cao** → **Trung bình** → **Thấp**) và hạn chót gần nhất.
+* **Chuyển đổi nhanh 1 chạm:** Hỗ trợ nút `⇄ Sự kiện` khi rê chuột để chuyển đổi nhanh các đầu việc có ngày sang dạng Sự kiện.
+* **Xem chi tiết ngày giờ:** Nhấp vào từng dòng sự kiện hoặc việc có hạn chót để mở/ẩn ngăn hiển thị ngày giờ chính xác (`dd/mm/yyyy HH:mm`).
 
-### 2. Quản lý Việc cần làm (To-do List)
-- **Sắp xếp thông minh:** Tự động ưu tiên theo mức độ (`Cao` → `Trung bình` → `Thấp`), cùng mức ưu tiên sẽ xếp công việc có hạn chót gần nhất lên trước.
-- **Nhập hạn chót chi tiết & Đếm ngược 4 cấp độ:** Hỗ trợ nhập ngày giờ theo định dạng `dd/mm/yyyy · hh:mm` (hoặc chọn nhanh từ lịch) và tự động đổi màu cảnh báo:
-  - **Bình thường (`> 3 ngày`):** Hiển thị theo năm / tháng / ngày còn lại.
-  - **Sắp đến hạn (`≤ 3 ngày`):** Nhãn vàng hổ phách.
-  - **Khẩn cấp (`≤ 36 giờ`):** Nhãn đỏ san hô, đếm ngược chi tiết theo giờ / phút.
-  - **Quá hạn:** Tự động đánh dấu thời gian đã quá hạn.
-- **Chỉnh sửa nhanh:** Nhấp đúp (double-click) trực tiếp vào tên công việc để sửa nội dung.
-- **Ngăn Đã hoàn thành & Hoàn tác:** Công việc sau khi tích xong được lưu trữ trong 30 ngày trước khi tự động dọn dẹp; hỗ trợ khôi phục hoặc hoàn tác nhanh bằng `Ctrl + Z`.
+### 2. Hệ thống Đếm ngược 4 cấp độ & Lịch chọn ngày Dark Mode
+* **Cảnh báo trực quan theo thời gian thực:**
+  * **> 3 ngày:** Màu tím đặc trưng (đối với Sự kiện) hoặc xanh xám dịu (đối với Việc làm).
+  * **≤ 3 ngày (và > 36 giờ):** Chuyển sang **vàng hổ phách phát sáng** để nhắc nhở chuẩn bị.
+  * **≤ 36 giờ:** Đếm lùi chi tiết theo giờ/phút với **màu đỏ san hô phát sáng**.
+  * **Quá hạn / Đã diễn ra:** Hiển thị trạng thái `Quá hạn` hoặc `Đã diễn ra`.
+* **Nhập ngày giờ thông minh & Bảng lịch tùy chỉnh:** Hỗ trợ nhập nhanh `dd/mm/yyyy` kèm khung giờ `hh:mm` (tùy chọn), dán trực tiếp chuỗi ngày giờ, kiểm tra ngày quá hạn tức thì và tích hợp bảng lịch mini Dark Mode đồng bộ giao diện.
 
-### 3. Timer Học & Giải lao toàn màn hình (Focus Timer)
-- **3 mốc thời gian chuẩn kèm gợi ý đầu việc:**
-  - `25 / 5p`: Đọc tài liệu, ôn từ vựng, làm bài ngắn hoặc khởi động đầu giờ.
-  - `52 / 17p`: Viết code, làm đồ án, viết báo cáo hoặc việc cần tập trung cao.
-  - `90 / 20p`: Học kiến thức mới, giải bài khó, nghiên cứu sâu hoặc ôn thi.
-- **Tùy chỉnh linh hoạt:** Cho phép tự nhập số phút học/nghỉ riêng và tự động lưu cấu hình cho lần mở sau.
-- **Chế độ tập trung toàn màn hình:** Ẩn toàn bộ danh sách công việc khi bắt đầu đếm ngược, tự động chuyển thẳng từ **Đang học** sang **Giải lao** kèm gợi ý thư giãn phù hợp và âm báo riêng biệt cho từng giai đoạn.
+### 3. Việc hằng ngày (Daily Habits)
+* Tự động làm mới trạng thái mỗi ngày mới và hiển thị tiến độ hoàn thành (`x/y`).
+* **Nhắc nhở thông minh:** Tự động hiển thị thông báo các đầu việc hằng ngày chưa hoàn thành từ hôm qua.
+* **Kéo thả sắp xếp:** Dễ dàng thay đổi thứ tự ưu tiên các thói quen hằng ngày bằng thao tác kéo thả (`⋮⋮`).
 
-## Phím tắt
+### 4. Lưu trữ tự động 30 ngày & Hoàn tác (Undo)
+* **Ngăn Đã hoàn thành:** Lưu lại các công việc đã xong và tự động dọn dẹp vĩnh viễn sau **30 ngày**.
+* **Ngăn Sự kiện đã qua:** Các sự kiện sau khi diễn ra **24 giờ** sẽ tự động chuyển xuống ngăn lưu trữ riêng và tự xóa sau **30 ngày**, giúp danh sách chính luôn gọn gàng.
+* **Hoàn tác tức thì:** Hỗ trợ khôi phục lại thao tác xóa hoặc hoàn thành nhầm trong vòng 4 giây bằng nút bấm hoặc phím tắt `Ctrl + Z`.
+
+### 5. Focus Timer (Bộ đếm Học & Giải lao toàn màn hình)
+* Tích hợp sẵn các chu kỳ tập trung khoa học: **25/5p**, **52/17p**, **90/20p** hoặc tùy chỉnh tự do.
+* Tự động chuyển pha từ **Đang học** sang **Giải lao** kèm âm báo nhẹ nhàng, gợi ý thư giãn theo thời lượng nghỉ và tùy chọn tự động lặp vòng.
+
+## ⌨️ Phím tắt hỗ trợ
 
 | Phím tắt | Chức năng |
 | :--- | :--- |
-| `N` | Nhập nhanh việc cần làm mới |
-| `D` | Nhập nhanh việc hằng ngày mới |
-| `Ctrl + Z` | Hoàn tác thao tác hoàn thành / xóa việc gần nhất |
-| `Space` | Tạm dừng / Tiếp tục khi đang chạy Timer |
-| `Esc` | Đóng cửa sổ Timer |
+| `N` | Nhập nhanh **Việc cần làm / Sự kiện** mới |
+| `D` | Nhập nhanh **Việc hằng ngày** mới |
+| `Ctrl + Z` / `Cmd + Z` | **Hoàn tác** thao tác xóa hoặc hoàn thành gần nhất |
+| `Double-click` vào tiêu đề | **Chỉnh sửa trực tiếp** tên công việc / sự kiện |
+| `Space` *(trong Timer)* | Tạm dừng / Tiếp tục bộ đếm thời gian |
+| `Esc` | Đóng bảng lịch chọn ngày hoặc thoát màn hình Timer |
 
-## Cài đặt và chạy từ mã nguồn
+## 🚀 Cài đặt & Sử dụng
 
-**Yêu cầu:** Python 3.8+
+Dự án sử dụng thuần HTML, CSS và Vanilla JavaScript, không phụ thuộc thư viện ngoài:
 
-1. Cài đặt thư viện `pywebview`:
+1. Tải mã nguồn về máy hoặc clone repository:
    ```bash
-   pip install pywebview
+   git clone <đường-dẫn-repo-của-bạn>
+   ```
+2. Mở trực tiếp file `index.html` bằng bất kỳ trình duyệt hiện đại nào (Chrome, Edge, Firefox, Safari...) hoặc đóng gói thành ứng dụng desktop qua WebView2 / Electron.
+
+## 📁 Cấu trúc thư mục
+
+```text
+├── index.html   # Cấu trúc giao diện chính, thanh nhập liệu, ngăn lưu trữ & pop-up Timer
+├── style.css    # Giao diện Dark Mode, hiệu ứng đếm ngược 4 nấc & bảng lịch mini
+├── app.js       # Logic quản lý tác vụ, sự kiện, lịch tùy chỉnh, lưu trữ & Focus Timer
+└── README.md    # Tài liệu hướng dẫn dự án
+```
