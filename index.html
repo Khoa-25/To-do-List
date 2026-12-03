@@ -12,7 +12,7 @@
     <aside class="sidebar">
       <div class="brand">
         <h1>To-do List</h1>
-        <p class="subtitle">v3.2</p>
+        <p class="subtitle">v3.3</p>
       </div>
 
       <!-- Thẻ nhắc nhở việc hằng ngày hôm qua chưa làm xong -->
@@ -264,24 +264,36 @@
         <div class="timer-setup-container">
           <div class="timer-popup-head">
             <h3>Thiết lập Timer</h3>
-            <p>Học xong tự động chuyển thẳng sang đếm ngược giải lao</p>
+            <div class="timer-head-actions">
+              <button type="button" id="timer-restore-defaults-btn" class="timer-restore-btn hidden" title="Khôi phục các mẫu mặc định bị xóa">
+                ↺ Khôi phục mặc định
+              </button>
+              <button type="button" id="timer-toggle-guide-btn" class="timer-guide-toggle" aria-expanded="false">
+                ? Gợi ý
+              </button>
+            </div>
           </div>
 
-          <div class="timer-presets">
-            <button type="button" id="timer-preset-25" class="timer-preset-btn active" data-study="25" data-break="5">25 / 5p</button>
-            <button type="button" id="timer-preset-52" class="timer-preset-btn" data-study="52" data-break="17">52 / 17p</button>
-            <button type="button" id="timer-preset-90" class="timer-preset-btn" data-study="90" data-break="20">90 / 20p</button>
-          </div>
-
-          <div class="timer-preset-notes">
-            <div id="timer-note-25" class="timer-note-row active">
+          <div id="timer-guide-drawer" class="timer-guide-drawer hidden">
+            <div class="timer-note-row">
               <strong>25/5p:</strong> Đọc tài liệu, ôn từ vựng, làm bài ngắn hoặc khởi động đầu giờ.
             </div>
-            <div id="timer-note-52" class="timer-note-row">
+            <div class="timer-note-row">
               <strong>52/17p:</strong> Viết code, làm đồ án, viết báo cáo hoặc việc cần tập trung cao.
             </div>
-            <div id="timer-note-90" class="timer-note-row">
+            <div class="timer-note-row">
               <strong>90/20p:</strong> Học kiến thức mới, giải bài khó, nghiên cứu sâu hoặc ôn thi.
+            </div>
+          </div>
+
+          <div id="timer-presets-list" class="timer-presets"></div>
+
+          <div class="timer-presets-section">
+            <div id="timer-presets-list" class="timer-presets"></div>
+            <div id="timer-presets-footer" class="timer-presets-footer hidden">
+              <button type="button" id="timer-restore-defaults-btn" class="timer-restore-btn">
+                ↺ Khôi phục mặc định
+              </button>
             </div>
           </div>
 
@@ -294,6 +306,12 @@
               <label for="timer-break-mins">Giải lao (phút)</label>
               <input type="number" id="timer-break-mins" min="1" max="60" value="5" />
             </div>
+          </div>
+
+          <div id="timer-save-preset-bar" class="timer-save-preset-bar hidden">
+            <button type="button" id="timer-save-preset-btn" class="timer-save-preset-btn">
+              + Lưu mẫu này (25 / 5p)
+            </button>
           </div>
 
           <div class="timer-options-stack">

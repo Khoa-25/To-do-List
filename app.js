@@ -1827,9 +1827,16 @@ function permanentlyDeletePastEvent(id) {
   renderArchivePanels();
 }
 
-// ================= POP-UP TIMER HỌC & GIẢI LAO (CÓ THU NHỎ XUỐNG GÓC) =================
+// ================= POP-UP TIMER HỌC & GIẢI LAO (PRESET TÙY CHỈNH + MINI-TIMER) =================
 (function initFocusTimer() {
   const PREFS_KEY = 'ff_focus_timer_prefs_v1';
+  const PRESETS_KEY = 'ff_focus_timer_presets_v1';
+
+  const DEFAULT_PRESETS = [
+    { id: 'default-25-5', study: 25, break: 5, isDefault: true },
+    { id: 'default-52-17', study: 52, break: 17, isDefault: true },
+    { id: 'default-90-20', study: 90, break: 20, isDefault: true }
+  ];
 
   const openBtn = document.getElementById('open-timer-btn');
   const backdrop = document.getElementById('timer-backdrop');
@@ -1844,6 +1851,14 @@ function permanentlyDeletePastEvent(id) {
   const backBtn = document.getElementById('timer-back-btn');
   const pauseBtn = document.getElementById('timer-pause-btn');
   const startBtn = document.getElementById('timer-start-btn');
+
+  // Setup Presets & Guide DOM
+  const toggleGuideBtn = document.getElementById('timer-toggle-guide-btn');
+  const guideDrawer = document.getElementById('timer-guide-drawer');
+  const presetsListEl = document.getElementById('timer-presets-list');
+  const restoreDefaultsBtn = document.getElementById('timer-restore-defaults-btn');
+  const savePresetBar = document.getElementById('timer-save-preset-bar');
+  const savePresetBtn = document.getElementById('timer-save-preset-btn');
 
   // Mini-Timer Dock DOM
   const miniDock = document.getElementById('mini-timer-dock');
@@ -1863,7 +1878,6 @@ function permanentlyDeletePastEvent(id) {
   const bigClock = document.getElementById('timer-big-clock');
   const breakSuggestionEl = document.getElementById('timer-break-suggestion');
   const progressFill = document.getElementById('timer-progress-fill');
-  const presetBtns = document.querySelectorAll('.timer-preset-btn');
 
   let studyDurationSec = 25 * 60;
   let breakDurationSec = 5 * 60;
@@ -1874,6 +1888,25 @@ function permanentlyDeletePastEvent(id) {
   let intervalId = null;
   let isPaused = false;
   let isMinimized = false;
+
+  function loadPresets() {
+    try {
+      const raw = localStorage.getItem(PRESETS_KEY);
+      if (raw !== null) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {}
+    return DEFAULT_PRESETS.map((p) => ({ ...p }));
+  }
+
+  let presets = loadPresets();
+
+  function savePresets() {
+    try {
+      localStorage.setItem(PRESETS_KEY, JSON.stringify(presets));
+    } catch (e) {}
+  }
 
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
@@ -1894,6 +1927,77 @@ function permanentlyDeletePastEvent(id) {
         autoLoop: autoLoopCheckbox.checked
       }));
     } catch (e) {}
+  }
+
+  function getClampedInputs() {
+    const s = Math.min(180, Math.max(1, Number(studyInput.value) || 25));
+    const b = Math.min(60, Math.max(1, Number(breakInput.value) || 5));
+    return { study: s, break: b };
+  }
+
+  function renderPresetsAndSync() {
+    const rawS = Number(studyInput.value);
+    const rawB = Number(breakInput.value);
+
+    presetsListEl.innerHTML = '';
+
+    presets.forEach((p) => {
+      const matched = rawS === p.study && rawB === p.break;
+
+      const chip = document.createElement('div');
+      chip.className = `timer-preset-chip ${matched ? 'active' : ''}`;
+
+      const selectBtn = document.createElement('button');
+      selectBtn.type = 'button';
+      selectBtn.className = 'timer-preset-select';
+      selectBtn.textContent = `${p.study} / ${p.break}p`;
+      selectBtn.title = `Chọn ${p.study} phút học, ${p.break} phút giải lao`;
+      selectBtn.onclick = () => {
+        studyInput.value = p.study;
+        breakInput.value = p.break;
+        renderPresetsAndSync();
+        savePrefs();
+      };
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'timer-preset-del';
+      delBtn.textContent = '×';
+      delBtn.title = `Xóa mẫu ${p.study} / ${p.break}p`;
+      delBtn.setAttribute('aria-label', `Xóa mẫu ${p.study} / ${p.break}p`);
+      delBtn.onclick = (e) => {
+        e.stopPropagation();
+        presets = presets.filter((item) => item.id !== p.id);
+        savePresets();
+        renderPresetsAndSync();
+      };
+
+      chip.append(selectBtn, delBtn);
+      presetsListEl.appendChild(chip);
+    });
+
+    const hasMissingDefault = DEFAULT_PRESETS.some(
+      (def) => !presets.some((p) => p.study === def.study && p.break === def.break)
+    );
+    if (restoreDefaultsBtn) {
+      restoreDefaultsBtn.classList.toggle('hidden', !hasMissingDefault);
+    }
+
+    const isValidCustom =
+      rawS >= 1 &&
+      rawS <= 180 &&
+      rawB >= 1 &&
+      rawB <= 60 &&
+      !presets.some((p) => p.study === rawS && p.break === rawB);
+
+    if (savePresetBar && savePresetBtn) {
+      if (isValidCustom) {
+        savePresetBtn.textContent = `+ Lưu mẫu này (${rawS} / ${rawB}p)`;
+        savePresetBar.classList.remove('hidden');
+      } else {
+        savePresetBar.classList.add('hidden');
+      }
+    }
   }
 
   // Chuông 1: Học -> Giải lao (3 nốt trầm ấm đi xuống: G5 -> E5 -> C5)
@@ -1956,23 +2060,6 @@ function permanentlyDeletePastEvent(id) {
     return `${m}:${s}`;
   }
 
-  function syncPresetHighlight() {
-    const s = Number(studyInput.value);
-    const b = Number(breakInput.value);
-    const presets = [
-      { id: '25', s: 25, b: 5 },
-      { id: '52', s: 52, b: 17 },
-      { id: '90', s: 90, b: 20 }
-    ];
-    presets.forEach((item) => {
-      const matched = s === item.s && b === item.b;
-      const btn = document.getElementById(`timer-preset-${item.id}`);
-      const note = document.getElementById(`timer-note-${item.id}`);
-      if (btn) btn.classList.toggle('active', matched);
-      if (note) note.classList.toggle('active', matched);
-    });
-  }
-
   function stopInterval() {
     if (intervalId !== null) {
       clearInterval(intervalId);
@@ -2015,6 +2102,7 @@ function permanentlyDeletePastEvent(id) {
     stopInterval();
     hideMiniDock();
     isPaused = false;
+    renderPresetsAndSync();
     backdrop.classList.remove('hidden');
     countdownView.classList.add('hidden');
     setupView.classList.remove('hidden');
@@ -2028,7 +2116,7 @@ function permanentlyDeletePastEvent(id) {
       expandFromDock();
       return;
     }
-    syncPresetHighlight();
+    renderPresetsAndSync();
     backdrop.classList.remove('hidden');
   }
 
@@ -2104,8 +2192,7 @@ function permanentlyDeletePastEvent(id) {
   }
 
   function startFromSetup() {
-    const sMins = Math.min(180, Math.max(1, Number(studyInput.value) || 25));
-    const bMins = Math.min(60, Math.max(1, Number(breakInput.value) || 5));
+    const { study: sMins, break: bMins } = getClampedInputs();
     studyInput.value = sMins;
     breakInput.value = bMins;
     savePrefs();
@@ -2136,17 +2223,49 @@ function permanentlyDeletePastEvent(id) {
   if (miniPauseBtn) miniPauseBtn.addEventListener('click', togglePause);
   if (miniCloseBtn) miniCloseBtn.addEventListener('click', closePopup);
 
-  presetBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      studyInput.value = btn.dataset.study;
-      breakInput.value = btn.dataset.break;
-      syncPresetHighlight();
-      savePrefs();
+  if (toggleGuideBtn && guideDrawer) {
+    toggleGuideBtn.addEventListener('click', () => {
+      const isHidden = guideDrawer.classList.toggle('hidden');
+      toggleGuideBtn.classList.toggle('active', !isHidden);
+      toggleGuideBtn.setAttribute('aria-expanded', String(!isHidden));
     });
-  });
+  }
 
-  studyInput.addEventListener('input', () => { syncPresetHighlight(); savePrefs(); });
-  breakInput.addEventListener('input', () => { syncPresetHighlight(); savePrefs(); });
+  if (savePresetBtn) {
+    savePresetBtn.addEventListener('click', () => {
+      const { study, break: brk } = getClampedInputs();
+      studyInput.value = study;
+      breakInput.value = brk;
+
+      if (!presets.some((p) => p.study === study && p.break === brk)) {
+        presets.push({
+          id: `custom-${crypto.randomUUID()}`,
+          study,
+          break: brk,
+          isDefault: false
+        });
+        savePresets();
+      }
+      savePrefs();
+      renderPresetsAndSync();
+    });
+  }
+
+  if (restoreDefaultsBtn) {
+    restoreDefaultsBtn.addEventListener('click', () => {
+      const missingDefaults = DEFAULT_PRESETS.filter(
+        (def) => !presets.some((p) => p.study === def.study && p.break === def.break)
+      );
+      if (missingDefaults.length > 0) {
+        presets = [...missingDefaults.map((d) => ({ ...d })), ...presets];
+        savePresets();
+        renderPresetsAndSync();
+      }
+    });
+  }
+
+  studyInput.addEventListener('input', () => { renderPresetsAndSync(); savePrefs(); });
+  breakInput.addEventListener('input', () => { renderPresetsAndSync(); savePrefs(); });
   showTipCheckbox.addEventListener('change', savePrefs);
   autoLoopCheckbox.addEventListener('change', savePrefs);
 
@@ -2177,7 +2296,7 @@ function permanentlyDeletePastEvent(id) {
     }
   });
 
-  syncPresetHighlight();
+  renderPresetsAndSync();
 })();
 
 // Phím tắt D (Hằng ngày), N (Việc mới), Esc (đóng lịch) và Ctrl + Z (Hoàn tác)

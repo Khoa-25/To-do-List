@@ -1528,11 +1528,11 @@ body.has-mini-timer .toast {
 
 .timer-setup-container {
   width: 100%;
-  max-width: 520px;
+  max-width: 490px;
   background: var(--surface);
   border: 1px solid var(--border-hover);
   border-radius: 16px;
-  padding: 26px 30px 28px;
+  padding: 24px 28px 26px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
 }
 
@@ -1557,91 +1557,215 @@ body.has-mini-timer .toast {
 }
 
 .timer-popup-head {
-  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
 }
 
 .timer-popup-head h3 {
-  font-size: 1.24rem;
+  font-size: 1.22rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  margin-bottom: 4px;
 }
 
-.timer-popup-head p {
-  font-size: 0.82rem;
-  color: var(--muted);
+.timer-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
-.timer-presets {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-  margin-bottom: 10px;
+.timer-restore-btn {
+  background: rgba(240, 246, 252, 0.04);
+  border: 1px dashed var(--border-hover);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 500;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s ease;
 }
 
-.timer-preset-btn {
+.timer-restore-btn:hover {
+  color: var(--daily-accent);
+  border-style: solid;
+  border-color: rgba(88, 166, 255, 0.45);
+  background: rgba(88, 166, 255, 0.1);
+}
+
+.timer-guide-toggle {
   background: var(--input-bg);
   border: 1px solid var(--border);
   color: var(--text-secondary);
   font-family: inherit;
-  font-size: 0.9rem;
+  font-size: 0.76rem;
   font-weight: 500;
-  padding: 10px 8px;
-  border-radius: 9px;
+  padding: 4px 10px;
+  border-radius: 999px;
   cursor: pointer;
-  text-align: center;
   transition: all 0.15s ease;
 }
 
-.timer-preset-btn:hover,
-.timer-preset-btn.active {
-  border-color: var(--daily-accent);
+.timer-guide-toggle:hover,
+.timer-guide-toggle.active {
   color: var(--daily-accent);
-  background: rgba(88, 166, 255, 0.09);
+  border-color: rgba(88, 166, 255, 0.45);
+  background: rgba(88, 166, 255, 0.1);
 }
 
-.timer-preset-notes {
-  background: rgba(13, 17, 23, 0.65);
+.timer-guide-drawer {
+  background: rgba(13, 17, 23, 0.72);
   border: 1px solid var(--border-subtle);
-  border-radius: 9px;
-  padding: 9px 12px;
-  margin-bottom: 16px;
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
+  animation: fadeSlide 0.14s ease-out;
 }
 
 .timer-note-row {
   font-size: 0.75rem;
-  line-height: 1.4;
-  color: var(--muted);
-  transition: color 0.15s ease;
+  line-height: 1.42;
+  color: var(--text-secondary);
 }
 
 .timer-note-row strong {
-  color: var(--text-secondary);
+  color: var(--daily-accent);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.timer-note-row.active {
-  color: var(--text-secondary);
+/* Cụm Preset linh hoạt */
+.timer-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+  margin-bottom: 16px;
 }
 
-.timer-note-row.active strong {
+.timer-presets:empty {
+  display: none;
+}
+
+.timer-preset-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  transition: all 0.15s ease;
+}
+
+.timer-preset-chip:hover {
+  border-color: var(--border-hover);
+}
+
+.timer-preset-chip.active {
+  border-color: var(--daily-accent);
+  background: rgba(88, 166, 255, 0.1);
+}
+
+.timer-preset-select {
+  flex: 1;
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  padding: 9px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  text-align: center;
+  transition: color 0.15s ease;
+}
+
+.timer-preset-chip:hover .timer-preset-select,
+.timer-preset-chip.active .timer-preset-select {
   color: var(--daily-accent);
+}
+
+.timer-preset-chip.active .timer-preset-select {
+  font-weight: 600;
+}
+
+.timer-preset-del {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--border-hover);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: scale(0.85);
+  transition: opacity 0.14s ease, transform 0.14s ease, color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.timer-preset-chip:hover .timer-preset-del,
+.timer-preset-chip:focus-within .timer-preset-del {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.timer-preset-del:hover {
+  color: #fff;
+  background: var(--urgent);
+  border-color: var(--urgent);
+}
+
+.timer-presets-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
+}
+
+.timer-restore-btn {
+  background: none;
+  border: 1px dashed var(--border-hover);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.74rem;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.timer-restore-btn:hover {
+  color: var(--daily-accent);
+  border-color: var(--daily-accent);
+  background: rgba(88, 166, 255, 0.08);
 }
 
 .timer-input-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: 14px;
+  margin-bottom: 14px;
 }
 
 .timer-field label {
   display: block;
-  font-size: 0.83rem;
+  font-size: 0.82rem;
   color: var(--text-secondary);
   margin-bottom: 6px;
 }
@@ -1651,9 +1775,9 @@ body.has-mini-timer .toast {
   background: var(--input-bg);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 11px 14px;
+  padding: 10px 14px;
   color: var(--text);
-  font-size: 1.18rem;
+  font-size: 1.15rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -1663,6 +1787,32 @@ body.has-mini-timer .toast {
   outline: none;
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(47, 129, 247, 0.2);
+}
+
+.timer-save-preset-bar {
+  margin-top: -4px;
+  margin-bottom: 16px;
+  animation: fadeSlide 0.14s ease-out;
+}
+
+.timer-save-preset-btn {
+  width: 100%;
+  background: rgba(88, 166, 255, 0.08);
+  border: 1px dashed rgba(88, 166, 255, 0.42);
+  color: var(--daily-accent);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 7px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.timer-save-preset-btn:hover {
+  background: rgba(88, 166, 255, 0.15);
+  border-style: solid;
+  border-color: var(--daily-accent);
 }
 
 .timer-options-stack {
