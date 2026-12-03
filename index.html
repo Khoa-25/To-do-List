@@ -12,7 +12,7 @@
     <aside class="sidebar">
       <div class="brand">
         <h1>To-do List</h1>
-        <p class="subtitle">v3.1</p>
+        <p class="subtitle">v3.2</p>
       </div>
 
       <!-- Thẻ nhắc nhở việc hằng ngày hôm qua chưa làm xong -->
@@ -147,7 +147,7 @@
               </svg>
             </button>
 
-            <!-- Bảng lịch mini Dark Mode (bấm ra ngoài chỉ đóng lịch, không tự chọn ngày) -->
+            <!-- Bảng lịch mini Dark Mode -->
             <div id="custom-calendar-popover" class="calendar-popover hidden" role="dialog" aria-label="Chọn ngày">
               <div class="cal-header">
                 <span id="cal-month-year" class="cal-month-year">Tháng 12, 2026</span>
@@ -224,7 +224,7 @@
 
         <div id="past-events-panel" class="completed-panel hidden">
           <p class="completed-retention-note">
-            Sự kiện chuyển xuống đây sau 24 giờ diễn ra và xóa vĩnh viễn sau 30 ngày
+            Sự kiện tự chuyển xuống đây sau 24 giờ diễn ra và xóa vĩnh viễn sau 30 ngày
           </p>
           <ul id="past-events-list" class="completed-list"></ul>
         </div>
@@ -238,6 +238,20 @@
     <button type="button" id="toast-undo-btn" class="toast-btn">
       Hoàn tác <kbd>Ctrl+Z</kbd>
     </button>
+  </div>
+
+  <!-- THẺ MINI-TIMER NỔI Ở GÓC KHI THU NHỎ -->
+  <div id="mini-timer-dock" class="mini-timer-dock state-study hidden" role="region" aria-label="Bộ đếm thời gian thu nhỏ">
+    <div id="mini-timer-expand-area" class="mini-timer-info" title="Bấm để mở rộng toàn màn hình (Phím M)">
+      <span class="mini-timer-dot"></span>
+      <span id="mini-timer-phase" class="mini-timer-phase">Đang học</span>
+      <span id="mini-timer-clock" class="mini-timer-clock">25:00</span>
+    </div>
+    <div class="mini-timer-actions">
+      <button type="button" id="mini-timer-pause-btn" class="mini-timer-btn" title="Tạm dừng / Tiếp tục">⏸</button>
+      <button type="button" id="mini-timer-expand-btn" class="mini-timer-btn" title="Mở rộng toàn màn hình (Phím M)">⤢</button>
+      <button type="button" id="mini-timer-close-btn" class="mini-timer-btn close" title="Tắt Timer">×</button>
+    </div>
   </div>
 
   <!-- POP-UP TIMER PHỦ TOÀN BỘ MÀN HÌNH TO-DO LIST -->
@@ -300,9 +314,10 @@
       <!-- TRẠNG THÁI 2: CHỈ CÒN COUNTDOWN -->
       <div id="timer-countdown-view" class="timer-countdown-view hidden">
         <div class="timer-hover-controls">
-          <button type="button" id="timer-pause-btn" class="timer-mini-ctrl" title="Tạm dừng / Tiếp tục">⏸</button>
+          <button type="button" id="timer-minimize-btn" class="timer-mini-ctrl" title="Thu nhỏ xuống góc để xem To-do List (Phím M)">🗕</button>
+          <button type="button" id="timer-pause-btn" class="timer-mini-ctrl" title="Tạm dừng / Tiếp tục (Phím Space)">⏸</button>
           <button type="button" id="timer-back-btn" class="timer-mini-ctrl" title="Chỉnh lại giờ">⚙</button>
-          <button type="button" id="timer-close-run" class="timer-mini-ctrl" title="Đóng">×</button>
+          <button type="button" id="timer-close-run" class="timer-mini-ctrl" title="Đóng (Phím Esc)">×</button>
         </div>
 
         <div class="timer-countdown-container">

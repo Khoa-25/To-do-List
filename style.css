@@ -1340,8 +1340,12 @@ input:focus, select:focus {
   border-radius: 9px;
   font-size: 0.82rem;
   color: var(--text);
-  z-index: 100;
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 155;
+  transition: opacity 0.2s ease, transform 0.2s ease, bottom 0.2s ease;
+}
+
+body.has-mini-timer .toast {
+  bottom: 78px;
 }
 
 .toast.hidden {
@@ -1373,6 +1377,112 @@ input:focus, select:focus {
   font-size: 0.68rem;
   padding: 0 5px;
   border-bottom-width: 1px;
+}
+
+/* ================= THẺ MINI-TIMER NỔI Ở GÓC ================= */
+.mini-timer-dock {
+  position: fixed;
+  right: 22px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-hover);
+  border-radius: 12px;
+  padding: 8px 10px 8px 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  z-index: 160;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.mini-timer-dock.state-study {
+  border-color: rgba(88, 166, 255, 0.48);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 18px rgba(88, 166, 255, 0.12);
+}
+
+.mini-timer-dock.state-break {
+  border-color: rgba(65, 224, 155, 0.5);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), 0 0 18px rgba(65, 224, 155, 0.14);
+}
+
+.mini-timer-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.mini-timer-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.mini-timer-dock.state-study .mini-timer-dot {
+  background: var(--daily-accent);
+  box-shadow: 0 0 8px var(--daily-accent);
+}
+
+.mini-timer-dock.state-break .mini-timer-dot {
+  background: var(--break-accent);
+  box-shadow: 0 0 8px var(--break-accent);
+}
+
+.mini-timer-phase {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.mini-timer-dock.state-study .mini-timer-phase {
+  color: var(--daily-accent);
+}
+
+.mini-timer-dock.state-break .mini-timer-phase {
+  color: var(--break-accent);
+}
+
+.mini-timer-clock {
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  letter-spacing: -0.02em;
+}
+
+.mini-timer-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+}
+
+.mini-timer-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: 4px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: 1;
+  transition: color 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.mini-timer-btn:hover {
+  color: var(--text);
+  background: var(--surface-hover);
+  border-color: var(--border);
+}
+
+.mini-timer-btn.close:hover {
+  color: var(--urgent);
+  background: rgba(248, 81, 73, 0.14);
+  border-color: rgba(248, 81, 73, 0.3);
 }
 
 /* ================= POP-UP TIMER PHỦ TOÀN BỘ MÀN HÌNH ================= */
@@ -1623,7 +1733,7 @@ input:focus, select:focus {
   right: 22px;
   display: flex;
   gap: 8px;
-  opacity: 0.28;
+  opacity: 0.35;
   transition: opacity 0.18s ease;
 }
 

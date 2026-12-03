@@ -948,7 +948,7 @@ dateInputGroup.addEventListener('click', (e) => {
   }
 });
 
-// ================= CUSTOM CALENDAR POPOVER (ĐỀ XUẤT 1) =================
+// ================= CUSTOM CALENDAR POPOVER =================
 let calViewYear = new Date().getFullYear();
 let calViewMonth = new Date().getMonth(); // 0..11
 
@@ -1827,7 +1827,7 @@ function permanentlyDeletePastEvent(id) {
   renderArchivePanels();
 }
 
-// ================= POP-UP TIMER HỌC & GIẢI LAO =================
+// ================= POP-UP TIMER HỌC & GIẢI LAO (CÓ THU NHỎ XUỐNG GÓC) =================
 (function initFocusTimer() {
   const PREFS_KEY = 'ff_focus_timer_prefs_v1';
 
@@ -1840,9 +1840,19 @@ function permanentlyDeletePastEvent(id) {
   const countdownView = document.getElementById('timer-countdown-view');
   const closeSetupBtn = document.getElementById('timer-close-setup');
   const closeRunBtn = document.getElementById('timer-close-run');
+  const minimizeBtn = document.getElementById('timer-minimize-btn');
   const backBtn = document.getElementById('timer-back-btn');
   const pauseBtn = document.getElementById('timer-pause-btn');
   const startBtn = document.getElementById('timer-start-btn');
+
+  // Mini-Timer Dock DOM
+  const miniDock = document.getElementById('mini-timer-dock');
+  const miniExpandArea = document.getElementById('mini-timer-expand-area');
+  const miniPhaseEl = document.getElementById('mini-timer-phase');
+  const miniClockEl = document.getElementById('mini-timer-clock');
+  const miniPauseBtn = document.getElementById('mini-timer-pause-btn');
+  const miniExpandBtn = document.getElementById('mini-timer-expand-btn');
+  const miniCloseBtn = document.getElementById('mini-timer-close-btn');
 
   const studyInput = document.getElementById('timer-study-mins');
   const breakInput = document.getElementById('timer-break-mins');
@@ -1863,6 +1873,7 @@ function permanentlyDeletePastEvent(id) {
   let remainingSec = totalPhaseSec;
   let intervalId = null;
   let isPaused = false;
+  let isMinimized = false;
 
   try {
     const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
@@ -1969,9 +1980,42 @@ function permanentlyDeletePastEvent(id) {
     }
   }
 
+  function hideMiniDock() {
+    isMinimized = false;
+    if (miniDock) miniDock.classList.add('hidden');
+    document.body.classList.remove('has-mini-timer');
+  }
+
+  function minimizeToDock() {
+    if (intervalId === null) return;
+    isMinimized = true;
+    backdrop.classList.add('hidden');
+    if (miniDock) {
+      miniDock.classList.remove('hidden');
+      document.body.classList.add('has-mini-timer');
+    }
+    renderCountdown();
+  }
+
+  function expandFromDock() {
+    hideMiniDock();
+    backdrop.classList.remove('hidden');
+  }
+
+  function toggleMinimize() {
+    if (intervalId === null) return;
+    if (isMinimized) {
+      expandFromDock();
+    } else if (!backdrop.classList.contains('hidden') && !countdownView.classList.contains('hidden')) {
+      minimizeToDock();
+    }
+  }
+
   function backToSetup() {
     stopInterval();
+    hideMiniDock();
     isPaused = false;
+    backdrop.classList.remove('hidden');
     countdownView.classList.add('hidden');
     setupView.classList.remove('hidden');
     popup.classList.remove('state-study', 'state-break');
@@ -1980,18 +2024,29 @@ function permanentlyDeletePastEvent(id) {
 
   function openPopup() {
     closeCalendarPopover();
+    if (intervalId !== null && isMinimized) {
+      expandFromDock();
+      return;
+    }
     syncPresetHighlight();
     backdrop.classList.remove('hidden');
   }
 
   function closePopup() {
     stopInterval();
+    hideMiniDock();
     backdrop.classList.add('hidden');
-    backToSetup();
+    isPaused = false;
+    countdownView.classList.add('hidden');
+    setupView.classList.remove('hidden');
+    popup.classList.remove('state-study', 'state-break');
+    breakSuggestionEl.classList.add('hidden');
   }
 
   function renderCountdown() {
-    bigClock.textContent = formatMMSS(remainingSec);
+    const formatted = formatMMSS(remainingSec);
+    bigClock.textContent = formatted;
+    if (miniClockEl) miniClockEl.textContent = formatted;
     const pct = totalPhaseSec > 0 ? (remainingSec / totalPhaseSec) * 100 : 0;
     progressFill.style.width = `${pct}%`;
   }
@@ -2002,13 +2057,22 @@ function permanentlyDeletePastEvent(id) {
     remainingSec = totalPhaseSec;
     isPaused = false;
     pauseBtn.textContent = '⏸';
+    if (miniPauseBtn) miniPauseBtn.textContent = '⏸';
+
+    const stateClass = phase === 'study' ? 'state-study' : 'state-break';
+    const phaseLabel = phase === 'study' ? 'Đang học' : 'Giải lao';
 
     setupView.classList.add('hidden');
     countdownView.classList.remove('hidden');
     popup.classList.remove('state-study', 'state-break');
-    popup.classList.add(phase === 'study' ? 'state-study' : 'state-break');
+    popup.classList.add(stateClass);
+    phasePill.textContent = phaseLabel;
 
-    phasePill.textContent = phase === 'study' ? 'Đang học' : 'Giải lao';
+    if (miniDock) {
+      miniDock.classList.remove('state-study', 'state-break');
+      miniDock.classList.add(stateClass);
+    }
+    if (miniPhaseEl) miniPhaseEl.textContent = phaseLabel;
 
     if (phase === 'break' && showTipCheckbox.checked) {
       breakSuggestionEl.textContent = getBreakSuggestionText(configuredBreakMins);
@@ -2054,15 +2118,23 @@ function permanentlyDeletePastEvent(id) {
 
   function togglePause() {
     isPaused = !isPaused;
-    pauseBtn.textContent = isPaused ? '▶' : '⏸';
+    const icon = isPaused ? '▶' : '⏸';
+    pauseBtn.textContent = icon;
+    if (miniPauseBtn) miniPauseBtn.textContent = icon;
   }
 
   openBtn.addEventListener('click', openPopup);
   closeSetupBtn.addEventListener('click', closePopup);
   closeRunBtn.addEventListener('click', closePopup);
+  if (minimizeBtn) minimizeBtn.addEventListener('click', minimizeToDock);
   backBtn.addEventListener('click', backToSetup);
   pauseBtn.addEventListener('click', togglePause);
   startBtn.addEventListener('click', startFromSetup);
+
+  if (miniExpandArea) miniExpandArea.addEventListener('click', expandFromDock);
+  if (miniExpandBtn) miniExpandBtn.addEventListener('click', expandFromDock);
+  if (miniPauseBtn) miniPauseBtn.addEventListener('click', togglePause);
+  if (miniCloseBtn) miniCloseBtn.addEventListener('click', closePopup);
 
   presetBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2079,13 +2151,29 @@ function permanentlyDeletePastEvent(id) {
   autoLoopCheckbox.addEventListener('change', savePrefs);
 
   document.addEventListener('keydown', (e) => {
-    if (backdrop.classList.contains('hidden')) return;
-    if (e.key === 'Escape') {
+    const isBackdropOpen = !backdrop.classList.contains('hidden');
+
+    if (isBackdropOpen) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closePopup();
+      } else if (e.code === 'Space' && !countdownView.classList.contains('hidden')) {
+        e.preventDefault();
+        togglePause();
+      } else if (e.key.toLowerCase() === 'm' && !countdownView.classList.contains('hidden')) {
+        e.preventDefault();
+        toggleMinimize();
+      }
+      return;
+    }
+
+    if (intervalId !== null && isMinimized && e.key.toLowerCase() === 'm') {
+      const tag = document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
       e.preventDefault();
-      closePopup();
-    } else if (e.code === 'Space' && !countdownView.classList.contains('hidden')) {
-      e.preventDefault();
-      togglePause();
+      toggleMinimize();
     }
   });
 
