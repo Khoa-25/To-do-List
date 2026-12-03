@@ -12,7 +12,7 @@
     <aside class="sidebar">
       <div class="brand">
         <h1>To-do List</h1>
-        <p class="subtitle">v3.0</p>
+        <p class="subtitle">v3.1</p>
       </div>
 
       <!-- Thẻ nhắc nhở việc hằng ngày hôm qua chưa làm xong -->
@@ -38,7 +38,7 @@
       <ul id="daily-list" class="daily-list"></ul>
     </aside>
 
-    <!-- Cột phải: Việc cần làm -->
+    <!-- Cột phải: Việc cần làm & Sự kiện -->
     <main class="main-pane">
       <header class="main-header">
         <div class="main-title-group">
@@ -48,7 +48,7 @@
 
         <div class="header-right">
           <span class="shortcut-hint">
-            Phím <kbd>D</kbd>: Hằng ngày · <kbd>N</kbd>: Việc mới
+            <kbd>D</kbd>: Thêm việc hằng ngày · <kbd>N</kbd>: Thêm việc cần làm
           </span>
           <button type="button" id="open-timer-btn" class="timer-trigger-btn" title="Mở bộ đếm thời gian Học & Giải lao">
             ⏱ Timer
@@ -57,74 +57,87 @@
       </header>
 
       <form id="task-form" class="task-composer" novalidate>
+        <div class="type-toggle" role="group" aria-label="Loại mục thêm mới">
+          <button type="button" id="mode-task-btn" class="type-btn active task">Việc làm</button>
+          <button type="button" id="mode-event-btn" class="type-btn event">Sự kiện</button>
+        </div>
+
         <input
           type="text"
           id="task-title"
           placeholder="Thêm việc mới..."
           required
         />
+
         <div class="composer-actions">
-          <div id="date-input-group" class="date-input-group" title="Hạn chót dd/mm/yyyy và giờ hh:mm (tùy chọn, mặc định 23:59)">
-            <input
-              type="text"
-              id="date-day"
-              class="date-segment date-2"
-              placeholder="dd"
-              maxlength="2"
-              inputmode="numeric"
-              autocomplete="off"
-              aria-label="Ngày"
-            />
-            <span class="date-sep">/</span>
-            <input
-              type="text"
-              id="date-month"
-              class="date-segment date-2"
-              placeholder="mm"
-              maxlength="2"
-              inputmode="numeric"
-              autocomplete="off"
-              aria-label="Tháng"
-            />
-            <span class="date-sep">/</span>
-            <input
-              type="text"
-              id="date-year"
-              class="date-segment date-4"
-              placeholder="yyyy"
-              maxlength="4"
-              inputmode="numeric"
-              autocomplete="off"
-              aria-label="Năm"
-            />
-            <span class="time-dot">·</span>
-            <input
-              type="text"
-              id="date-hour"
-              class="date-segment date-2"
-              placeholder="hh"
-              maxlength="2"
-              inputmode="numeric"
-              autocomplete="off"
-              aria-label="Giờ"
-            />
-            <span class="date-sep">:</span>
-            <input
-              type="text"
-              id="date-minute"
-              class="date-segment date-2"
-              placeholder="mm"
-              maxlength="2"
-              inputmode="numeric"
-              autocomplete="off"
-              aria-label="Phút"
-            />
+          <div id="date-input-group" class="date-input-group" title="Ngày dd/mm/yyyy và giờ hh:mm (tùy chọn)">
+            <div class="date-box">
+              <input
+                type="text"
+                id="date-day"
+                class="date-segment date-2"
+                placeholder="dd"
+                maxlength="2"
+                inputmode="numeric"
+                autocomplete="off"
+                aria-label="Ngày"
+              />
+              <span class="date-sep">/</span>
+              <input
+                type="text"
+                id="date-month"
+                class="date-segment date-2"
+                placeholder="mm"
+                maxlength="2"
+                inputmode="numeric"
+                autocomplete="off"
+                aria-label="Tháng"
+              />
+              <span class="date-sep">/</span>
+              <input
+                type="text"
+                id="date-year"
+                class="date-segment date-4"
+                placeholder="yyyy"
+                maxlength="4"
+                inputmode="numeric"
+                autocomplete="off"
+                aria-label="Năm"
+              />
+            </div>
+
+            <div id="time-optional-box" class="time-optional-box" title="Giờ phút (tùy chọn, có thể bỏ trống)">
+              <input
+                type="text"
+                id="date-hour"
+                class="date-segment date-2"
+                placeholder="hh"
+                maxlength="2"
+                inputmode="numeric"
+                autocomplete="off"
+                aria-label="Giờ"
+              />
+              <span class="date-sep">:</span>
+              <input
+                type="text"
+                id="date-minute"
+                class="date-segment date-2"
+                placeholder="mm"
+                maxlength="2"
+                inputmode="numeric"
+                autocomplete="off"
+                aria-label="Phút"
+              />
+              <span class="opt-tag">tùy chọn</span>
+            </div>
+
             <button
               type="button"
               id="date-picker-btn"
               class="date-picker-btn"
               title="Chọn ngày từ lịch"
               aria-label="Chọn ngày từ lịch"
+              aria-expanded="false"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
@@ -133,13 +146,31 @@
                 <line x1="3" y1="10" x2="21" y2="10"></line>
               </svg>
             </button>
-            <input
-              type="date"
-              id="task-due-date-native"
-              class="sr-only-date"
-              tabindex="-1"
-              aria-hidden="true"
-            />
+
+            <!-- Bảng lịch mini Dark Mode (bấm ra ngoài chỉ đóng lịch, không tự chọn ngày) -->
+            <div id="custom-calendar-popover" class="calendar-popover hidden" role="dialog" aria-label="Chọn ngày">
+              <div class="cal-header">
+                <span id="cal-month-year" class="cal-month-year">Tháng 12, 2026</span>
+                <div class="cal-nav">
+                  <button type="button" id="cal-prev-btn" class="cal-nav-btn" title="Tháng trước" aria-label="Tháng trước">‹</button>
+                  <button type="button" id="cal-next-btn" class="cal-nav-btn" title="Tháng sau" aria-label="Tháng sau">›</button>
+                </div>
+              </div>
+              <div class="cal-weekdays">
+                <span>T2</span>
+                <span>T3</span>
+                <span>T4</span>
+                <span>T5</span>
+                <span>T6</span>
+                <span>T7</span>
+                <span>CN</span>
+              </div>
+              <div id="cal-days-grid" class="cal-days-grid"></div>
+              <div class="cal-footer">
+                <button type="button" id="cal-clear-btn" class="cal-action-btn clear">Xóa ngày</button>
+                <button type="button" id="cal-today-btn" class="cal-action-btn today">Hôm nay</button>
+              </div>
+            </div>
           </div>
 
           <select id="task-priority" title="Mức độ ưu tiên">
@@ -147,7 +178,7 @@
             <option value="P2" selected>Ưu tiên: Trung bình</option>
             <option value="P3">Ưu tiên: Thấp</option>
           </select>
-          <button type="submit" class="btn btn-primary">+ Thêm việc</button>
+          <button type="submit" id="task-submit-btn" class="btn btn-primary">+ Thêm việc</button>
         </div>
       </form>
 
@@ -158,24 +189,44 @@
         <ul id="task-list" class="task-list"></ul>
       </div>
 
-      <!-- Ngăn Đã hoàn thành (tự động xóa sau 30 ngày) -->
+      <!-- Ngăn Đã hoàn thành & Sự kiện đã qua (lưu 30 ngày tự động xóa) -->
       <section class="completed-section">
-        <button
-          type="button"
-          id="completed-toggle"
-          class="completed-toggle"
-          aria-expanded="false"
-        >
-          <span id="completed-chevron" class="chevron">▸</span>
-          <span>Đã hoàn thành</span>
-          <span id="completed-count" class="completed-count">0</span>
-        </button>
+        <div class="archive-tabs-row">
+          <button
+            type="button"
+            id="completed-toggle"
+            class="completed-toggle"
+            aria-expanded="false"
+          >
+            <span id="completed-chevron" class="chevron">▸</span>
+            <span>Đã hoàn thành</span>
+            <span id="completed-count" class="completed-count">0</span>
+          </button>
+
+          <button
+            type="button"
+            id="past-events-toggle"
+            class="completed-toggle past-events-toggle"
+            aria-expanded="false"
+          >
+            <span id="past-events-chevron" class="chevron">▸</span>
+            <span>Sự kiện đã qua</span>
+            <span id="past-events-count" class="completed-count">0</span>
+          </button>
+        </div>
 
         <div id="completed-panel" class="completed-panel hidden">
           <p class="completed-retention-note">
             Tự động xóa vĩnh viễn sau 30 ngày kể từ lúc hoàn thành
           </p>
           <ul id="completed-list" class="completed-list"></ul>
+        </div>
+
+        <div id="past-events-panel" class="completed-panel hidden">
+          <p class="completed-retention-note">
+            Sự kiện chuyển xuống đây sau 24 giờ diễn ra và xóa vĩnh viễn sau 30 ngày
+          </p>
+          <ul id="past-events-list" class="completed-list"></ul>
         </div>
       </section>
     </main>

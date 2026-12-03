@@ -14,6 +14,9 @@
   --primary: #2F81F7;
   --primary-hover: #4493F8;
   --daily-accent: #58A6FF;
+  --event-accent: #A371F7;
+  --event-bg: rgba(163, 113, 247, 0.13);
+  --event-border: rgba(163, 113, 247, 0.38);
   --break-accent: #41E09B;
   --urgent: #F85149;
 }
@@ -224,7 +227,7 @@ body {
   border-bottom: 2px solid var(--daily-accent);
 }
 
-/* --- CỘT PHẢI: VIỆC CẦN LÀM --- */
+/* --- CỘT PHẢI: VIỆC CẦN LÀM & SỰ KIỆN --- */
 .main-pane {
   flex: 1;
   display: flex;
@@ -314,7 +317,7 @@ kbd {
   background: rgba(88, 166, 255, 0.08);
 }
 
-/* Thanh nhập việc */
+/* Thanh nhập việc / sự kiện */
 .task-composer {
   display: flex;
   flex-wrap: wrap;
@@ -328,9 +331,55 @@ kbd {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
+.task-composer.mode-event {
+  border-color: rgba(163, 113, 247, 0.45);
+}
+
 .task-composer:focus-within {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px rgba(47, 129, 247, 0.2);
+}
+
+.task-composer.mode-event:focus-within {
+  border-color: var(--event-accent);
+  box-shadow: 0 0 0 3px rgba(163, 113, 247, 0.2);
+}
+
+/* Nút gạt Việc làm / Sự kiện */
+.type-toggle {
+  display: inline-flex;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 2px;
+  flex-shrink: 0;
+}
+
+.type-btn {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.77rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.type-btn:hover {
+  color: var(--text);
+}
+
+.type-btn.active.task {
+  background: rgba(47, 129, 247, 0.18);
+  color: var(--daily-accent);
+}
+
+.type-btn.active.event {
+  background: var(--event-bg);
+  color: #D2A8FF;
 }
 
 .task-composer > input[type="text"] {
@@ -354,28 +403,83 @@ kbd {
   margin-left: auto;
 }
 
-/* Khung nhập ngày giờ 5 ngăn (dd / mm / yyyy · hh : mm) + nút lịch */
+/* Khung nhập ngày giờ (dd/mm/yyyy + hh:mm tùy chọn) + nút lịch */
 .date-input-group {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: text;
+}
+
+.date-box {
   display: inline-flex;
   align-items: center;
   background: var(--input-bg);
   border: 1px solid var(--border);
   border-radius: 7px;
-  padding: 0 4px 0 6px;
-  cursor: text;
+  padding: 0 6px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.date-input-group:hover {
+.date-box:hover {
   border-color: var(--border-hover);
 }
 
-.date-input-group:focus-within {
+.date-box:focus-within {
   border-color: var(--primary);
 }
 
-.date-input-group.input-error {
+.mode-event .date-box:focus-within {
+  border-color: var(--event-accent);
+}
+
+/* Phần giờ phút tùy chọn: viền nét đứt + nhãn "tùy chọn" */
+.time-optional-box {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(9, 12, 16, 0.65);
+  border: 1px dashed rgba(240, 246, 252, 0.22);
+  border-radius: 7px;
+  padding: 0 6px;
+  transition: all 0.15s ease;
+}
+
+.time-optional-box:hover {
+  border-color: rgba(240, 246, 252, 0.35);
+}
+
+.time-optional-box:focus-within,
+.time-optional-box.has-value {
+  border-style: solid;
+  border-color: var(--daily-accent);
+  background: var(--input-bg);
+}
+
+.mode-event .time-optional-box:focus-within,
+.mode-event .time-optional-box.has-value {
+  border-color: var(--event-accent);
+}
+
+.opt-tag {
+  font-size: 0.66rem;
+  color: var(--muted);
+  margin-left: 4px;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: rgba(240, 246, 252, 0.05);
+  user-select: none;
+  pointer-events: none;
+}
+
+.time-optional-box.has-value .opt-tag,
+.time-optional-box:focus-within .opt-tag {
+  display: none;
+}
+
+.date-input-group.input-error .date-box,
+.date-input-group.input-error .time-optional-box {
+  border-style: solid;
   border-color: #FF6B8B;
   box-shadow: 0 0 0 2px rgba(255, 107, 139, 0.2);
 }
@@ -418,41 +522,213 @@ kbd {
   padding: 0 1px;
 }
 
-.time-dot {
-  color: var(--daily-accent);
-  font-size: 0.85rem;
-  font-weight: 700;
-  user-select: none;
-  pointer-events: none;
-  padding: 0 3px;
-  opacity: 0.85;
-}
-
 .date-picker-btn {
-  background: none;
-  border: none;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
   color: var(--text-secondary);
   cursor: pointer;
-  padding: 4px 5px;
-  margin-left: 3px;
-  border-radius: 5px;
+  padding: 6px 7px;
+  border-radius: 7px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.15s ease, background 0.15s ease;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
-.date-picker-btn:hover {
+.date-picker-btn:hover,
+.date-picker-btn.active {
   color: var(--daily-accent);
-  background: rgba(88, 166, 255, 0.12);
+  border-color: var(--daily-accent);
+  background: rgba(88, 166, 255, 0.1);
 }
 
-.sr-only-date {
+.mode-event .date-picker-btn:hover,
+.mode-event .date-picker-btn.active {
+  color: #D2A8FF;
+  border-color: var(--event-accent);
+  background: var(--event-bg);
+}
+
+/* --- BẢNG LỊCH MINI DARK MODE (CUSTOM CALENDAR POPOVER) --- */
+.calendar-popover {
   position: absolute;
-  width: 0;
-  height: 0;
-  opacity: 0;
-  pointer-events: none;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 268px;
+  background: var(--sidebar-bg);
+  border: 1px solid var(--border-hover);
+  border-radius: 11px;
+  padding: 12px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68);
+  z-index: 150;
+  cursor: default;
+  user-select: none;
+  animation: fadeSlide 0.14s ease-out;
+}
+
+.cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.cal-month-year {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.cal-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.cal-nav-btn {
+  width: 26px;
+  height: 26px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.12s ease;
+}
+
+.cal-nav-btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--border-hover);
+  background: var(--surface-hover);
+}
+
+.cal-nav-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.cal-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.cal-weekdays span {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 2px 0;
+}
+
+.cal-days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.cal-day-btn {
+  aspect-ratio: 1 / 1;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.12s ease;
+}
+
+.cal-day-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  border-color: var(--border-hover);
+}
+
+.cal-day-btn.other-month {
+  color: var(--muted);
+}
+
+.cal-day-btn.is-today {
+  border-color: rgba(88, 166, 255, 0.5);
+  color: var(--daily-accent);
+  font-weight: 600;
+}
+
+.mode-event .cal-day-btn.is-today {
+  border-color: rgba(163, 113, 247, 0.55);
+  color: #D2A8FF;
+}
+
+.cal-day-btn.is-selected {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.mode-event .cal-day-btn.is-selected {
+  background: #8957E5;
+  border-color: #8957E5;
+  color: #ffffff;
+}
+
+.cal-day-btn:disabled {
+  opacity: 0.24;
+  cursor: not-allowed;
+}
+
+.cal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.cal-action-btn {
+  background: none;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.cal-action-btn.clear {
+  color: var(--muted);
+}
+
+.cal-action-btn.clear:hover {
+  color: var(--urgent);
+  background: rgba(248, 81, 73, 0.1);
+}
+
+.cal-action-btn.today {
+  color: var(--daily-accent);
+  background: rgba(88, 166, 255, 0.1);
+  border-color: rgba(88, 166, 255, 0.25);
+}
+
+.cal-action-btn.today:hover {
+  background: rgba(88, 166, 255, 0.18);
+}
+
+.mode-event .cal-action-btn.today {
+  color: #D2A8FF;
+  background: var(--event-bg);
+  border-color: var(--event-border);
 }
 
 /* Thông báo lỗi ngay dưới thanh nhập */
@@ -517,6 +793,14 @@ input:focus, select:focus {
   background: var(--primary-hover);
 }
 
+.btn-primary.event-btn {
+  background: #8957E5;
+}
+
+.btn-primary.event-btn:hover {
+  background: #986EE2;
+}
+
 .btn-ghost {
   background: rgba(88, 166, 255, 0.1);
   border-color: rgba(88, 166, 255, 0.28);
@@ -531,7 +815,7 @@ input:focus, select:focus {
   color: #79C0FF;
 }
 
-/* Danh sách việc cần làm */
+/* Danh sách việc cần làm & sự kiện */
 .task-list-wrapper {
   flex: 1;
   min-height: 0;
@@ -560,6 +844,21 @@ input:focus, select:focus {
   background: rgba(240, 246, 252, 0.03);
 }
 
+.task-item.has-detail {
+  cursor: pointer;
+}
+
+/* Hàng Sự kiện ghim ở đầu danh sách */
+.task-item.is-event {
+  background: rgba(163, 113, 247, 0.055);
+  border-bottom-color: rgba(163, 113, 247, 0.16);
+  margin-bottom: 3px;
+}
+
+.task-item.is-event:hover {
+  background: rgba(163, 113, 247, 0.1);
+}
+
 /* Hiệu ứng khi tích xong trước lúc chuyển xuống mục Đã hoàn thành */
 .task-item.completing {
   opacity: 0;
@@ -574,10 +873,19 @@ input:focus, select:focus {
 
 .item-left {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 9px;
   flex: 1;
   min-width: 0;
+}
+
+.event-icon {
+  font-size: 0.9rem;
+  width: 16px;
+  text-align: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+  user-select: none;
 }
 
 .item-left input[type="checkbox"] {
@@ -586,6 +894,7 @@ input:focus, select:focus {
   width: 16px;
   height: 16px;
   padding: 0;
+  margin-top: 3px;
   border: 1.5px solid var(--muted);
   border-radius: 5px;
   background: transparent;
@@ -594,6 +903,10 @@ input:focus, select:focus {
   display: grid;
   place-content: center;
   transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.daily-item .item-left input[type="checkbox"] {
+  margin-top: 0;
 }
 
 .item-left input[type="checkbox"]:hover {
@@ -622,12 +935,64 @@ input:focus, select:focus {
   background-color: #090C10;
 }
 
+.title-stack {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .item-title {
   font-size: 0.88rem;
   color: var(--text);
   word-break: break-word;
   cursor: text;
+}
+
+.daily-item .item-title {
   flex: 1;
+}
+
+.chevron-hint {
+  font-size: 0.72rem;
+  color: var(--muted);
+  transition: transform 0.16s ease, color 0.16s ease;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.task-item.expanded .chevron-hint {
+  transform: rotate(180deg);
+  color: #D2A8FF;
+}
+
+/* Ngăn ngày giờ chi tiết ẩn mặc định, bấm vào mới hiện */
+.exact-datetime-drawer {
+  display: none;
+  font-size: 0.76rem;
+  color: #C297FF;
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+}
+
+.task-item:not(.is-event) .exact-datetime-drawer {
+  color: var(--text-secondary);
+}
+
+.task-item.expanded .exact-datetime-drawer {
+  display: block;
+  animation: fadeSlide 0.14s ease-out;
+}
+
+@keyframes fadeSlide {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 /* Ô nhập sửa trực tiếp khi double-click */
@@ -649,7 +1014,7 @@ input:focus, select:focus {
   flex-shrink: 0;
 }
 
-/* Nhãn mức độ ưu tiên — Linear Neon Glass (Option 1) */
+/* Nhãn mức độ ưu tiên — Linear Neon Glass */
 .badge {
   font-size: 0.72rem;
   padding: 2px 9px;
@@ -697,6 +1062,13 @@ input:focus, select:focus {
   border-color: rgba(154, 165, 206, 0.25);
 }
 
+.is-event .countdown-normal {
+  background: var(--event-bg);
+  color: #D2A8FF;
+  border-color: var(--event-border);
+  font-weight: 600;
+}
+
 /* Nấc 2: <= 3 ngày và > 36 giờ — Vàng hổ phách Sắc độ 1 (#E3B341) */
 .countdown-warning {
   background: rgba(227, 179, 65, 0.15);
@@ -715,11 +1087,35 @@ input:focus, select:focus {
   font-weight: 600;
 }
 
-/* Nấc 4: Quá hạn */
+/* Nấc 4: Quá hạn / Đã diễn ra */
 .countdown-overdue {
   background: rgba(139, 148, 158, 0.08);
   color: #8B949E;
   border-color: rgba(139, 148, 158, 0.26);
+}
+
+/* Nút chuyển nhanh từ Việc cần làm sang Sự kiện */
+.convert-event-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.7rem;
+  padding: 2px 7px;
+  border-radius: 5px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.task-item:hover .convert-event-btn {
+  opacity: 1;
+}
+
+.convert-event-btn:hover {
+  border-color: var(--event-accent);
+  color: #D2A8FF;
+  background: var(--event-bg);
 }
 
 .delete-btn {
@@ -753,7 +1149,7 @@ input:focus, select:focus {
   padding: 28px 12px;
 }
 
-/* --- NGĂN ĐÃ HOÀN THÀNH (THÙNG RÁC 30 NGÀY) --- */
+/* --- NGĂN ĐÃ HOÀN THÀNH & SỰ KIỆN ĐÃ QUA (30 NGÀY) --- */
 .completed-section {
   flex-shrink: 0;
   margin-top: 10px;
@@ -761,31 +1157,50 @@ input:focus, select:focus {
   border-top: 1px solid var(--border);
 }
 
+.archive-tabs-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .completed-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   background: none;
-  border: none;
+  border: 1px solid transparent;
   color: var(--text-secondary);
   font-family: inherit;
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
-  padding: 4px 6px;
+  padding: 4px 8px;
   border-radius: 6px;
-  transition: color 0.15s ease, background 0.15s ease;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 
-.completed-toggle:hover {
+.completed-toggle:hover,
+.completed-toggle.active {
   color: var(--text);
-  background: rgba(240, 246, 252, 0.04);
+  background: rgba(240, 246, 252, 0.05);
+  border-color: var(--border);
+}
+
+.past-events-toggle.active {
+  color: #D2A8FF;
+  background: rgba(163, 113, 247, 0.08);
+  border-color: rgba(163, 113, 247, 0.28);
 }
 
 .chevron {
   display: inline-block;
   width: 12px;
   color: var(--muted);
+}
+
+.past-events-toggle.active .chevron {
+  color: #D2A8FF;
 }
 
 .completed-count {
@@ -846,6 +1261,31 @@ input:focus, select:focus {
   text-decoration: line-through;
   word-break: break-word;
   flex: 1;
+}
+
+.past-event-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.past-event-title {
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+
+.past-event-date {
+  font-size: 0.72rem;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .completed-actions {
