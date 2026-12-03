@@ -1,65 +1,48 @@
-# To-do List (v3.1)
+# To-do List (v3.2)
 
-Ứng dụng quản lý công việc cá nhân, thói quen hằng ngày và lịch trình sự kiện tối giản, giao diện tối (Dark Mode) hiện đại, lưu trữ dữ liệu cục bộ trên trình duyệt (`localStorage`) và hoạt động mượt mà không cần cài đặt backend.
+Ứng dụng quản lý công việc cá nhân và bộ đếm thời gian tập trung chạy trực tiếp trên trình duyệt (HTML/CSS/JS thuần, lưu trữ offline qua `localStorage`).
 
-## ✨ Tính năng nổi bật
+## Tính năng chính
 
-### 1. Quản lý Sự kiện (Events) & Việc cần làm (Tasks)
-* **Phân loại tách biệt:** Chuyển đổi linh hoạt giữa chế độ **Việc làm** và **Sự kiện** ngay trên thanh nhập liệu.
-* **Ghim & Sắp xếp thông minh:**
-  * **Sự kiện** luôn được ghim lên đầu danh sách và tự động sắp xếp theo mốc thời gian gần nhất.
-  * **Việc cần làm** tự động phân loại theo mức độ ưu tiên (**Cao** → **Trung bình** → **Thấp**) và hạn chót gần nhất.
-* **Chuyển đổi nhanh 1 chạm:** Hỗ trợ nút `⇄ Sự kiện` khi rê chuột để chuyển đổi nhanh các đầu việc có ngày sang dạng Sự kiện.
-* **Xem chi tiết ngày giờ:** Nhấp vào từng dòng sự kiện hoặc việc có hạn chót để mở/ẩn ngăn hiển thị ngày giờ chính xác (`dd/mm/yyyy HH:mm`).
+### 1. Việc hằng ngày (Cột trái)
+* **Tự động làm mới mỗi ngày:** Reset trạng thái hoàn thành sang ngày mới.
+* **Nhắc nhở hôm qua:** Hiển thị thông báo đầu ngày nếu hôm qua còn việc hằng ngày chưa hoàn thành.
+* **Kéo thả sắp xếp:** Thay đổi thứ tự ưu tiên bằng tay nắm kéo thả (`⋮⋮`).
 
-### 2. Hệ thống Đếm ngược 4 cấp độ & Lịch chọn ngày Dark Mode
-* **Cảnh báo trực quan theo thời gian thực:**
-  * **> 3 ngày:** Màu tím đặc trưng (đối với Sự kiện) hoặc xanh xám dịu (đối với Việc làm).
-  * **≤ 3 ngày (và > 36 giờ):** Chuyển sang **vàng hổ phách phát sáng** để nhắc nhở chuẩn bị.
-  * **≤ 36 giờ:** Đếm lùi chi tiết theo giờ/phút với **màu đỏ san hô phát sáng**.
-  * **Quá hạn / Đã diễn ra:** Hiển thị trạng thái `Quá hạn` hoặc `Đã diễn ra`.
-* **Nhập ngày giờ thông minh & Bảng lịch tùy chỉnh:** Hỗ trợ nhập nhanh `dd/mm/yyyy` kèm khung giờ `hh:mm` (tùy chọn), dán trực tiếp chuỗi ngày giờ, kiểm tra ngày quá hạn tức thì và tích hợp bảng lịch mini Dark Mode đồng bộ giao diện.
+### 2. Việc cần làm & Sự kiện (Cột phải)
+* **Phân loại Việc làm / Sự kiện:**
+  * **Việc làm:** Phân mức ưu tiên (**Cao**, **Trung bình**, **Thấp**), có thể kèm hạn chót hoặc để trống.
+  * **Sự kiện:** Ghim trên cùng danh sách, bắt buộc nhập ngày, tự động chuyển xuống ngăn *Sự kiện đã qua* sau 24 giờ diễn ra. Có nút chuyển nhanh từ Việc làm có ngày sang Sự kiện (`⇄ Sự kiện`).
+* **Nhập ngày giờ & Lịch Dark Mode:** Hỗ trợ nhập nhanh theo từng ô `dd/mm/yyyy` + `hh:mm` (tùy chọn), dán chuỗi ngày giờ, hoặc chọn trực tiếp từ bảng lịch mini.
+* **Đếm ngược 4 cấp độ:** Tự động đổi màu theo độ gấp (`> 3 ngày` → `≤ 3 ngày` → `≤ 36 giờ` → `Quá hạn / Đã diễn ra`). Bấm vào từng mục để xem ngày giờ chi tiết.
+* **Lưu trữ 30 ngày & Hoàn tác:** Mục đã hoàn thành và sự kiện đã qua được giữ lại 30 ngày trước khi tự xóa vĩnh viễn. Hỗ trợ hoàn tác nhanh (`Ctrl + Z`) khi vừa tích xong hoặc xóa nhầm.
+* **Sửa nhanh tại chỗ:** Nhấp đúp chuột vào tên bất kỳ mục nào để chỉnh sửa trực tiếp.
 
-### 3. Việc hằng ngày (Daily Habits)
-* Tự động làm mới trạng thái mỗi ngày mới và hiển thị tiến độ hoàn thành (`x/y`).
-* **Nhắc nhở thông minh:** Tự động hiển thị thông báo các đầu việc hằng ngày chưa hoàn thành từ hôm qua.
-* **Kéo thả sắp xếp:** Dễ dàng thay đổi thứ tự ưu tiên các thói quen hằng ngày bằng thao tác kéo thả (`⋮⋮`).
+### 3. Bộ đếm Học & Giải lao (Focus Timer)
+* **Preset tích hợp:** `25/5p`, `52/17p`, `90/20p` kèm gợi ý mục đích sử dụng hoặc tùy chỉnh số phút tự do.
+* **Chuyển phiên tự động:** Hết giờ học tự chuyển sang giải lao với 2 âm báo riêng biệt, kèm gợi ý thư giãn và tùy chọn tự động lặp vòng.
+* **Chế độ thu nhỏ (Mini-Timer):** Thu gọn đồng hồ thành thẻ nổi ở góc dưới bên phải để vừa theo dõi giờ vừa thao tác trên danh sách việc.
 
-### 4. Lưu trữ tự động 30 ngày & Hoàn tác (Undo)
-* **Ngăn Đã hoàn thành:** Lưu lại các công việc đã xong và tự động dọn dẹp vĩnh viễn sau **30 ngày**.
-* **Ngăn Sự kiện đã qua:** Các sự kiện sau khi diễn ra **24 giờ** sẽ tự động chuyển xuống ngăn lưu trữ riêng và tự xóa sau **30 ngày**, giúp danh sách chính luôn gọn gàng.
-* **Hoàn tác tức thì:** Hỗ trợ khôi phục lại thao tác xóa hoặc hoàn thành nhầm trong vòng 4 giây bằng nút bấm hoặc phím tắt `Ctrl + Z`.
+## Phím tắt
 
-### 5. Focus Timer (Bộ đếm Học & Giải lao toàn màn hình)
-* Tích hợp sẵn các chu kỳ tập trung khoa học: **25/5p**, **52/17p**, **90/20p** hoặc tùy chỉnh tự do.
-* Tự động chuyển pha từ **Đang học** sang **Giải lao** kèm âm báo nhẹ nhàng, gợi ý thư giãn theo thời lượng nghỉ và tùy chọn tự động lặp vòng.
-
-## ⌨️ Phím tắt hỗ trợ
-
-| Phím tắt | Chức năng |
+| Phím | Chức năng |
 | :--- | :--- |
-| `N` | Nhập nhanh **Việc cần làm / Sự kiện** mới |
-| `D` | Nhập nhanh **Việc hằng ngày** mới |
-| `Ctrl + Z` / `Cmd + Z` | **Hoàn tác** thao tác xóa hoặc hoàn thành gần nhất |
-| `Double-click` vào tiêu đề | **Chỉnh sửa trực tiếp** tên công việc / sự kiện |
-| `Space` *(trong Timer)* | Tạm dừng / Tiếp tục bộ đếm thời gian |
-| `Esc` | Đóng bảng lịch chọn ngày hoặc thoát màn hình Timer |
+| `D` | Focus ô thêm **Việc hằng ngày** |
+| `N` | Focus ô thêm **Việc cần làm / Sự kiện** |
+| `Ctrl + Z` | Hoàn tác thao tác hoàn thành hoặc xóa gần nhất |
+| `Space` | Tạm dừng / Tiếp tục khi Timer đang mở toàn màn hình |
+| `M` | Thu nhỏ Timer xuống góc hoặc phóng to lại toàn màn hình |
+| `Esc` | Đóng bảng lịch hoặc thoát popup Timer |
 
-## 🚀 Cài đặt & Sử dụng
-
-Dự án sử dụng thuần HTML, CSS và Vanilla JavaScript, không phụ thuộc thư viện ngoài:
-
-1. Tải mã nguồn về máy hoặc clone repository:
-   ```bash
-   git clone <đường-dẫn-repo-của-bạn>
-   ```
-2. Mở trực tiếp file `index.html` bằng bất kỳ trình duyệt hiện đại nào (Chrome, Edge, Firefox, Safari...) hoặc đóng gói thành ứng dụng desktop qua WebView2 / Electron.
-
-## 📁 Cấu trúc thư mục
+## Cấu trúc thư mục
 
 ```text
-├── index.html   # Cấu trúc giao diện chính, thanh nhập liệu, ngăn lưu trữ & pop-up Timer
-├── style.css    # Giao diện Dark Mode, hiệu ứng đếm ngược 4 nấc & bảng lịch mini
-├── app.js       # Logic quản lý tác vụ, sự kiện, lịch tùy chỉnh, lưu trữ & Focus Timer
-└── README.md    # Tài liệu hướng dẫn dự án
+├── index.html   # Giao diện chính và cấu trúc popup Timer
+├── style.css    # Giao diện Dark Mode, nhãn đếm ngược và Mini-Timer
+├── app.js       # Xử lý dữ liệu localStorage, lịch, đếm ngược và phím tắt
+└── README.md    # Tài liệu hướng dẫn
 ```
+
+## Cách chạy
+
+Mở trực tiếp file `index.html` bằng trình duyệt bất kỳ (Chrome, Edge, Firefox) hoặc chạy qua Live Server. Không cần cài đặt thư viện hay backend.
