@@ -297,6 +297,7 @@ let toastTimer = null;
 let activeArchiveTab = null; // null | 'completed' | 'pastEvents'
 let draggedDailyId = null;
 let composerMode = 'task'; // 'task' | 'event'
+let editingItemId = null;
 const expandedItemIds = new Set();
 
 // Chuyển sự kiện đã diễn ra quá 24 giờ xuống ngăn Sự kiện đã qua
@@ -306,7 +307,7 @@ function archiveExpiredEvents() {
   const newlyPast = [];
 
   tasks.forEach((item) => {
-    if (item.type === 'event' && item.dueDate) {
+    if (item.type === 'event' && item.dueDate && item.id !== editingItemId) {
       const eventTime = getDueTimestampMs(item.dueDate);
       if (now - eventTime >= TWENTY_FOUR_HOURS_MS) {
         expandedItemIds.delete(item.id);
@@ -336,6 +337,9 @@ const dailyProgress = document.getElementById('daily-progress');
 const dailyForm = document.getElementById('daily-form');
 const dailyTitleInput = document.getElementById('daily-title');
 const dailyList = document.getElementById('daily-list');
+
+const shortcutPanelBtn = document.getElementById('shortcut-panel-btn');
+const shortcutPopover = document.getElementById('shortcut-popover');
 
 const taskCount = document.getElementById('task-count');
 const taskForm = document.getElementById('task-form');
@@ -388,6 +392,34 @@ const ALL_DATE_SEGMENTS = [
   dateHourInput,
   dateMinuteInput
 ];
+
+// ================= PANEL PHÍM TẮT =================
+function closeShortcutPopover() {
+  if (!shortcutPopover || shortcutPopover.classList.contains('hidden')) return;
+  shortcutPopover.classList.add('hidden');
+  shortcutPanelBtn.classList.remove('active');
+  shortcutPanelBtn.setAttribute('aria-expanded', 'false');
+}
+
+function toggleShortcutPopover() {
+  if (!shortcutPopover) return;
+  const isHidden = shortcutPopover.classList.contains('hidden');
+  if (isHidden) {
+    closeCalendarPopover();
+    shortcutPopover.classList.remove('hidden');
+    shortcutPanelBtn.classList.add('active');
+    shortcutPanelBtn.setAttribute('aria-expanded', 'true');
+  } else {
+    closeShortcutPopover();
+  }
+}
+
+if (shortcutPanelBtn) {
+  shortcutPanelBtn.onclick = (e) => {
+    e.stopPropagation();
+    toggleShortcutPopover();
+  };
+}
 
 function updateTimeOptionalState() {
   const hasTime = Boolean(dateHourInput.value || dateMinuteInput.value);
@@ -1040,6 +1072,7 @@ function renderCustomCalendar() {
 }
 
 function openCalendarPopover() {
+  closeShortcutPopover();
   const now = new Date();
   const maxYear = now.getFullYear() + MAX_FUTURE_YEARS;
   const selected = getSelectedDateObj();
@@ -1111,11 +1144,17 @@ calTodayBtn.onclick = (e) => {
   applyPickedDate(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
 };
 
-// Bấm ra ngoài bảng lịch -> chỉ đóng lịch, tuyệt đối không tự chọn ngày hôm nay
+// Bấm ra ngoài bảng lịch hoặc bảng phím tắt -> đóng lại
 document.addEventListener('click', (e) => {
-  if (calendarPopover.classList.contains('hidden')) return;
-  if (!calendarPopover.contains(e.target) && !datePickerBtn.contains(e.target)) {
-    closeCalendarPopover();
+  if (!calendarPopover.classList.contains('hidden')) {
+    if (!calendarPopover.contains(e.target) && !datePickerBtn.contains(e.target)) {
+      closeCalendarPopover();
+    }
+  }
+  if (shortcutPopover && !shortcutPopover.classList.contains('hidden')) {
+    if (!shortcutPopover.contains(e.target) && !shortcutPanelBtn.contains(e.target)) {
+      closeShortcutPopover();
+    }
   }
 });
 
@@ -1190,7 +1229,7 @@ function renderYesterdayReminder() {
   yesterdayReminderEl.classList.remove('hidden');
 }
 
-// Kích hoạt chế độ sửa trực tiếp khi double-click vào tên việc
+// Kích hoạt chế độ sửa nhanh tên khi double-click
 function startInlineEdit(spanEl, currentText, onSave, onCancel) {
   const parentLi = spanEl.closest('li');
   if (parentLi && parentLi.draggable) {
@@ -1256,10 +1295,14 @@ function undoLastAction() {
   if (last.type === 'complete') {
     completedTasks = completedTasks.filter((t) => t.id !== last.task.id);
     Storage.saveCompletedTasks(completedTasks);
+  } else if (last.type === 'completeEvent') {
+    pastEvents = pastEvents.filter((ev) => ev.id !== last.task.id);
+    Storage.savePastEvents(pastEvents);
   }
 
   const restoredTask = { ...last.task };
   delete restoredTask.completedAt;
+  delete restoredTask.archivedAt;
 
   tasks.splice(Math.min(last.index, tasks.length), 0, restoredTask);
   tasks = sortTasks(tasks);
@@ -1408,7 +1451,322 @@ function convertTaskToEvent(id) {
   renderTasks();
 }
 
-// Render danh sách việc cần làm & sự kiện
+// Tạo khung chỉnh sửa đầy đủ (Tên + Ngày + Giờ + Mức ưu tiên) ngay tại dòng (✎)
+function buildInlineRowEditor(task) {
+  const isEvent = task.type === 'event';
+
+  let initD = '';
+  let initM = '';
+  let initY = '';
+  let initH = '';
+  let initMin = '';
+
+  if (task.dueDate) {
+    const [dPart, tPart] = task.dueDate.split('T');
+    const [y, m, d] = dPart.split('-');
+    initD = d || '';
+    initM = m || '';
+    initY = y || '';
+    if (tPart) {
+      const [hh, mm] = tPart.split(':');
+      initH = hh || '';
+      initMin = mm || '';
+    }
+  }
+
+  const li = document.createElement('li');
+  li.className = `task-item ${isEvent ? 'is-event' : ''} is-editing`;
+
+  const topRow = document.createElement('div');
+  topRow.className = 'row-edit-top';
+
+  const titleInput = document.createElement('input');
+  titleInput.type = 'text';
+  titleInput.className = 'row-edit-title';
+  titleInput.value = task.title;
+  titleInput.placeholder = isEvent ? 'Tên sự kiện...' : 'Tên việc cần làm...';
+  topRow.appendChild(titleInput);
+
+  const bottomRow = document.createElement('div');
+  bottomRow.className = 'row-edit-bottom';
+
+  const fieldsGroup = document.createElement('div');
+  fieldsGroup.className = 'row-edit-fields';
+
+  // Khung ngày dd/mm/yyyy
+  const dateBox = document.createElement('div');
+  dateBox.className = 'date-box';
+
+  const dIn = document.createElement('input');
+  dIn.type = 'text';
+  dIn.className = 'date-segment date-2';
+  dIn.placeholder = 'dd';
+  dIn.maxLength = 2;
+  dIn.inputMode = 'numeric';
+  dIn.value = initD;
+
+  const sep1 = document.createElement('span');
+  sep1.className = 'date-sep';
+  sep1.textContent = '/';
+
+  const mIn = document.createElement('input');
+  mIn.type = 'text';
+  mIn.className = 'date-segment date-2';
+  mIn.placeholder = 'mm';
+  mIn.maxLength = 2;
+  mIn.inputMode = 'numeric';
+  mIn.value = initM;
+
+  const sep2 = document.createElement('span');
+  sep2.className = 'date-sep';
+  sep2.textContent = '/';
+
+  const yIn = document.createElement('input');
+  yIn.type = 'text';
+  yIn.className = 'date-segment date-4';
+  yIn.placeholder = 'yyyy';
+  yIn.maxLength = 4;
+  yIn.inputMode = 'numeric';
+  yIn.value = initY;
+
+  dateBox.append(dIn, sep1, mIn, sep2, yIn);
+
+  // Khung giờ hh:mm
+  const timeBox = document.createElement('div');
+  timeBox.className = `time-optional-box ${initH || initMin ? 'has-value' : ''}`;
+
+  const hIn = document.createElement('input');
+  hIn.type = 'text';
+  hIn.className = 'date-segment date-2';
+  hIn.placeholder = 'hh';
+  hIn.maxLength = 2;
+  hIn.inputMode = 'numeric';
+  hIn.value = initH;
+
+  const sep3 = document.createElement('span');
+  sep3.className = 'date-sep';
+  sep3.textContent = ':';
+
+  const minIn = document.createElement('input');
+  minIn.type = 'text';
+  minIn.className = 'date-segment date-2';
+  minIn.placeholder = 'mm';
+  minIn.maxLength = 2;
+  minIn.inputMode = 'numeric';
+  minIn.value = initMin;
+
+  const optTag = document.createElement('span');
+  optTag.className = 'opt-tag';
+  optTag.textContent = 'tùy chọn';
+
+  timeBox.append(hIn, sep3, minIn, optTag);
+  fieldsGroup.append(dateBox, timeBox);
+
+  // Nút xóa ngày nhanh (chỉ hiện với Việc cần làm)
+  if (!isEvent) {
+    const clearDateBtn = document.createElement('button');
+    clearDateBtn.type = 'button';
+    clearDateBtn.className = 'row-edit-clear-date';
+    clearDateBtn.textContent = 'Xóa ngày';
+    clearDateBtn.title = 'Xóa hạn chót của việc này';
+    clearDateBtn.onclick = () => {
+      dIn.value = '';
+      mIn.value = '';
+      yIn.value = '';
+      hIn.value = '';
+      minIn.value = '';
+      timeBox.classList.remove('has-value');
+      errEl.classList.add('hidden');
+    };
+    fieldsGroup.appendChild(clearDateBtn);
+  }
+
+  let prioritySel = null;
+  if (!isEvent) {
+    prioritySel = document.createElement('select');
+    prioritySel.innerHTML = `
+      <option value="P1">Ưu tiên: Cao</option>
+      <option value="P2">Ưu tiên: Trung bình</option>
+      <option value="P3">Ưu tiên: Thấp</option>
+    `;
+    prioritySel.value = task.priority || 'P2';
+    fieldsGroup.appendChild(prioritySel);
+  }
+
+  const actionsGroup = document.createElement('div');
+  actionsGroup.className = 'row-edit-actions';
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.type = 'button';
+  cancelBtn.className = 'row-edit-btn cancel';
+  cancelBtn.textContent = 'Hủy';
+
+  const saveBtn = document.createElement('button');
+  saveBtn.type = 'button';
+  saveBtn.className = 'row-edit-btn save';
+  saveBtn.textContent = 'Lưu';
+
+  actionsGroup.append(cancelBtn, saveBtn);
+  bottomRow.append(fieldsGroup, actionsGroup);
+
+  const errEl = document.createElement('div');
+  errEl.className = 'row-edit-error hidden';
+
+  li.append(topRow, bottomRow, errEl);
+
+  const showRowError = (msg, targetEl) => {
+    errEl.textContent = msg;
+    errEl.classList.remove('hidden');
+    if (targetEl) {
+      targetEl.focus();
+      targetEl.select();
+    }
+  };
+
+  // Tự động nhảy ô nhập số
+  dIn.addEventListener('input', () => {
+    errEl.classList.add('hidden');
+    dIn.value = dIn.value.replace(/\D/g, '').slice(0, 2);
+    if (dIn.value.length === 2) { mIn.focus(); mIn.select(); }
+  });
+  mIn.addEventListener('input', () => {
+    errEl.classList.add('hidden');
+    mIn.value = mIn.value.replace(/\D/g, '').slice(0, 2);
+    if (mIn.value.length === 2) { yIn.focus(); yIn.select(); }
+  });
+  yIn.addEventListener('input', () => {
+    errEl.classList.add('hidden');
+    yIn.value = yIn.value.replace(/\D/g, '').slice(0, 4);
+  });
+  hIn.addEventListener('input', () => {
+    errEl.classList.add('hidden');
+    hIn.value = hIn.value.replace(/\D/g, '').slice(0, 2);
+    timeBox.classList.toggle('has-value', Boolean(hIn.value || minIn.value));
+    if (hIn.value.length === 2) { minIn.focus(); minIn.select(); }
+  });
+  minIn.addEventListener('input', () => {
+    errEl.classList.add('hidden');
+    minIn.value = minIn.value.replace(/\D/g, '').slice(0, 2);
+    timeBox.classList.toggle('has-value', Boolean(hIn.value || minIn.value));
+  });
+
+  const cancelEdit = () => {
+    editingItemId = null;
+    renderTasks();
+  };
+
+  const commitEdit = () => {
+    const newTitle = titleInput.value.trim();
+    if (!newTitle) {
+      showRowError('Tên mục không được để trống.', titleInput);
+      return;
+    }
+
+    const dRaw = dIn.value.trim();
+    const mRaw = mIn.value.trim();
+    const yRaw = yIn.value.trim();
+    const hRaw = hIn.value.trim();
+    const minRaw = minIn.value.trim();
+
+    let nextDueDate = null;
+
+    if (!dRaw && !mRaw && !yRaw && !hRaw && !minRaw) {
+      if (isEvent) {
+        showRowError('Sự kiện bắt buộc phải có ngày dd/mm/yyyy.', dIn);
+        return;
+      }
+      nextDueDate = null;
+    } else {
+      const dPad = dRaw.padStart(2, '0');
+      const mPad = mRaw.padStart(2, '0');
+      const day = Number(dPad);
+      const month = Number(mPad);
+      const year = Number(yRaw);
+
+      if (!dRaw || day < 1 || day > 31) {
+        showRowError('Ngày không hợp lệ.', dIn);
+        return;
+      }
+      if (!mRaw || month < 1 || month > 12) {
+        showRowError('Tháng không hợp lệ.', mIn);
+        return;
+      }
+      const currentYear = new Date().getFullYear();
+      if (yRaw.length !== 4 || year < currentYear - 1 || year > currentYear + MAX_FUTURE_YEARS) {
+        showRowError('Năm không hợp lệ.', yIn);
+        return;
+      }
+      if (day > getMaxDaysInMonth(month, year)) {
+        showRowError('Ngày không tồn tại trong tháng này.', dIn);
+        return;
+      }
+
+      const hasAnyTime = hRaw.length > 0 || minRaw.length > 0;
+      if (hasAnyTime) {
+        if (!hRaw) {
+          showRowError('Giờ không hợp lệ.', hIn);
+          return;
+        }
+        const hPad = hRaw.padStart(2, '0');
+        const minPad = (minRaw || '00').padStart(2, '0');
+        const hour = Number(hPad);
+        const minute = Number(minPad);
+
+        if (hour > 23) {
+          showRowError('Giờ không hợp lệ (00 - 23).', hIn);
+          return;
+        }
+        if (minute > 59) {
+          showRowError('Phút không hợp lệ (00 - 59).', minIn);
+          return;
+        }
+        nextDueDate = `${yRaw}-${mPad}-${dPad}T${hPad}:${minPad}`;
+      } else {
+        nextDueDate = `${yRaw}-${mPad}-${dPad}`;
+      }
+    }
+
+    tasks = tasks.map((item) => {
+      if (item.id !== task.id) return item;
+      return {
+        ...item,
+        title: newTitle,
+        dueDate: nextDueDate,
+        priority: isEvent ? null : (prioritySel ? prioritySel.value : item.priority)
+      };
+    });
+
+    editingItemId = null;
+    tasks = sortTasks(tasks);
+    Storage.saveTasks(tasks);
+    if (archiveExpiredEvents()) {
+      renderArchivePanels();
+    }
+    renderTasks();
+  };
+
+  cancelBtn.onclick = cancelEdit;
+  saveBtn.onclick = commitEdit;
+
+  li.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitEdit();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      cancelEdit();
+    }
+  });
+
+  setTimeout(() => {
+    titleInput.focus();
+    titleInput.select();
+  }, 0);
+
+  return li;
+}
+
+// Render danh sách việc cần làm & sự kiện (kèm vạch phân cách nhóm)
 function renderTasks() {
   taskList.innerHTML = '';
   taskCount.textContent = tasks.length;
@@ -1421,8 +1779,37 @@ function renderTasks() {
     return;
   }
 
+  const hasEvents = tasks.some((t) => t.type === 'event');
+  const hasRegularTasks = tasks.some((t) => t.type !== 'event');
+  let renderedEventHeader = false;
+  let renderedTaskHeader = false;
+
   tasks.forEach((task) => {
     const isEvent = task.type === 'event';
+
+    // Chèn vạch phân cách nhóm khi danh sách có cả Sự kiện và Việc cần làm
+    if (hasEvents && hasRegularTasks) {
+      if (isEvent && !renderedEventHeader) {
+        renderedEventHeader = true;
+        const evHeader = document.createElement('li');
+        evHeader.className = 'list-group-header event-group';
+        evHeader.innerHTML = '<span>Sự kiện sắp tới</span>';
+        taskList.appendChild(evHeader);
+      } else if (!isEvent && !renderedTaskHeader) {
+        renderedTaskHeader = true;
+        const tkHeader = document.createElement('li');
+        tkHeader.className = 'list-group-header with-divider';
+        tkHeader.innerHTML = '<span>Danh sách việc cần làm</span>';
+        taskList.appendChild(tkHeader);
+      }
+    }
+
+    // Nếu hàng này đang mở chế độ chỉnh sửa (✎)
+    if (editingItemId === task.id) {
+      taskList.appendChild(buildInlineRowEditor(task));
+      return;
+    }
+
     const hasDetail = Boolean(task.dueDate);
     const isExpanded = hasDetail && expandedItemIds.has(task.id);
     const countdown = hasDetail ? getCountdownInfo(task.dueDate, isEvent) : null;
@@ -1477,7 +1864,7 @@ function renderTasks() {
     const title = document.createElement('span');
     title.className = 'item-title';
     title.textContent = task.title;
-    title.title = hasDetail ? 'Bấm để xem ngày giờ · Nhấp đúp để sửa' : 'Nhấp đúp để sửa';
+    title.title = hasDetail ? 'Bấm để xem ngày giờ · Nhấp đúp để sửa nhanh tên' : 'Nhấp đúp để sửa nhanh tên';
     title.ondblclick = (e) => {
       e.stopPropagation();
       startInlineEdit(
@@ -1511,7 +1898,18 @@ function renderTasks() {
     const tags = document.createElement('div');
     tags.className = 'task-tags';
 
-    if (!isEvent && task.dueDate) {
+    if (isEvent) {
+      const doneEventBtn = document.createElement('button');
+      doneEventBtn.type = 'button';
+      doneEventBtn.className = 'complete-event-btn';
+      doneEventBtn.textContent = '✓ Xong';
+      doneEventBtn.title = 'Đánh dấu sự kiện đã xong và chuyển xuống ngăn Sự kiện đã qua';
+      doneEventBtn.onclick = (e) => {
+        e.stopPropagation();
+        completeEventNow(task.id, li);
+      };
+      tags.appendChild(doneEventBtn);
+    } else if (task.dueDate) {
       const convertBtn = document.createElement('button');
       convertBtn.type = 'button';
       convertBtn.className = 'convert-event-btn';
@@ -1523,6 +1921,18 @@ function renderTasks() {
       };
       tags.appendChild(convertBtn);
     }
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'edit-item-btn';
+    editBtn.textContent = '✎';
+    editBtn.title = isEvent ? 'Sửa tên hoặc ngày giờ sự kiện' : 'Sửa tên, hạn chót hoặc mức ưu tiên';
+    editBtn.onclick = (e) => {
+      e.stopPropagation();
+      editingItemId = task.id;
+      renderTasks();
+    };
+    tags.appendChild(editBtn);
 
     if (countdown) {
       const dBadge = document.createElement('span');
@@ -1736,6 +2146,7 @@ taskForm.onsubmit = (e) => {
   }
 
   clearComposerError();
+  editingItemId = null;
 
   tasks.unshift({
     id: crypto.randomUUID(),
@@ -1759,7 +2170,7 @@ function updateTaskTitle(id, newTitle) {
   renderTasks();
 }
 
-// Tích hoàn thành -> trượt vào ngăn Đã hoàn thành
+// Tích hoàn thành việc cần làm -> trượt vào ngăn Đã hoàn thành
 function completeAndArchiveTask(id, listItemEl) {
   listItemEl.classList.add('completing');
   setTimeout(() => {
@@ -1768,6 +2179,8 @@ function completeAndArchiveTask(id, listItemEl) {
 
     const [completed] = tasks.splice(index, 1);
     expandedItemIds.delete(id);
+    if (editingItemId === id) editingItemId = null;
+
     const archivedItem = {
       ...completed,
       completedAt: new Date().toISOString()
@@ -1784,13 +2197,41 @@ function completeAndArchiveTask(id, listItemEl) {
   }, 280);
 }
 
-// Xóa bỏ việc đang làm hoặc sự kiện (không đưa vào Đã hoàn thành)
+// Bấm ✓ Xong trên sự kiện -> chuyển ngay vào ngăn Sự kiện đã qua
+function completeEventNow(id, listItemEl) {
+  listItemEl.classList.add('completing');
+  setTimeout(() => {
+    const index = tasks.findIndex((t) => t.id === id);
+    if (index === -1) return;
+
+    const [finishedEvent] = tasks.splice(index, 1);
+    expandedItemIds.delete(id);
+    if (editingItemId === id) editingItemId = null;
+
+    const archivedEvent = {
+      ...finishedEvent,
+      archivedAt: new Date().toISOString()
+    };
+
+    pastEvents.unshift(archivedEvent);
+    undoStack.push({ type: 'completeEvent', task: archivedEvent, index });
+
+    Storage.saveTasks(tasks);
+    Storage.savePastEvents(pastEvents);
+    renderTasks();
+    renderArchivePanels();
+    showUndoToast('Đã chuyển vào Sự kiện đã qua');
+  }, 280);
+}
+
+// Xóa bỏ việc đang làm hoặc sự kiện (không đưa vào ngăn lưu trữ)
 function deleteActiveTask(id) {
   const index = tasks.findIndex((t) => t.id === id);
   if (index === -1) return;
 
   const [removed] = tasks.splice(index, 1);
   expandedItemIds.delete(id);
+  if (editingItemId === id) editingItemId = null;
   undoStack.push({ type: 'delete', task: removed, index });
 
   Storage.saveTasks(tasks);
@@ -2112,6 +2553,7 @@ function permanentlyDeletePastEvent(id) {
 
   function openPopup() {
     closeCalendarPopover();
+    closeShortcutPopover();
     if (intervalId !== null && isMinimized) {
       expandFromDock();
       return;
@@ -2299,15 +2741,25 @@ function permanentlyDeletePastEvent(id) {
   renderPresetsAndSync();
 })();
 
-// Phím tắt D (Hằng ngày), N (Việc mới), Esc (đóng lịch) và Ctrl + Z (Hoàn tác)
+// Phím tắt D (Hằng ngày), N (Việc mới), E (Sự kiện mới), Esc (đóng bảng chọn) và Ctrl + Z (Hoàn tác)
 document.addEventListener('keydown', (e) => {
   const timerBackdrop = document.getElementById('timer-backdrop');
   if (timerBackdrop && !timerBackdrop.classList.contains('hidden')) return;
 
-  if (e.key === 'Escape' && !calendarPopover.classList.contains('hidden')) {
-    e.preventDefault();
-    closeCalendarPopover();
-    return;
+  if (e.key === 'Escape') {
+    let closedAny = false;
+    if (!calendarPopover.classList.contains('hidden')) {
+      closeCalendarPopover();
+      closedAny = true;
+    }
+    if (shortcutPopover && !shortcutPopover.classList.contains('hidden')) {
+      closeShortcutPopover();
+      closedAny = true;
+    }
+    if (closedAny) {
+      e.preventDefault();
+      return;
+    }
   }
 
   const tag = document.activeElement.tagName;
@@ -2325,9 +2777,17 @@ document.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase();
   if (key === 'n') {
     e.preventDefault();
+    closeShortcutPopover();
+    switchComposerMode('task');
+    taskTitleInput.focus();
+  } else if (key === 'e') {
+    e.preventDefault();
+    closeShortcutPopover();
+    switchComposerMode('event');
     taskTitleInput.focus();
   } else if (key === 'd') {
     e.preventDefault();
+    closeShortcutPopover();
     dailyTitleInput.focus();
   }
 });
@@ -2344,7 +2804,7 @@ setInterval(() => {
 
   const movedPastEvents = archiveExpiredEvents();
 
-  if (!taskList.querySelector('.inline-edit-input')) {
+  if (!editingItemId && !taskList.querySelector('.inline-edit-input')) {
     renderTasks();
   }
 

@@ -12,7 +12,7 @@
     <aside class="sidebar">
       <div class="brand">
         <h1>To-do List</h1>
-        <p class="subtitle">v3.3</p>
+        <p class="subtitle">v3.4</p>
       </div>
 
       <!-- Thẻ nhắc nhở việc hằng ngày hôm qua chưa làm xong -->
@@ -47,9 +47,31 @@
         </div>
 
         <div class="header-right">
-          <span class="shortcut-hint">
-            <kbd>D</kbd>: Thêm việc hằng ngày · <kbd>N</kbd>: Thêm việc cần làm
-          </span>
+          <div class="shortcut-popover-wrap">
+            <button
+              type="button"
+              id="shortcut-panel-btn"
+              class="shortcut-trigger-btn"
+              aria-expanded="false"
+              title="Xem bảng phím tắt nhanh"
+            >
+              ⌨ Phím tắt
+            </button>
+
+            <div id="shortcut-popover" class="shortcut-popover hidden" role="dialog" aria-label="Bảng phím tắt">
+              <div class="shortcut-popover-head">Phím tắt nhanh</div>
+              <ul class="shortcut-list">
+                <li><span>Thêm việc hằng ngày</span><kbd>D</kbd></li>
+                <li><span>Thêm việc cần làm</span><kbd>N</kbd></li>
+                <li><span>Thêm sự kiện mới</span><kbd>E</kbd></li>
+                <li><span>Hoàn tác thao tác vừa rồi</span><kbd>Ctrl + Z</kbd></li>
+                <li><span>Tạm dừng / Tiếp tục Timer</span><kbd>Space</kbd></li>
+                <li><span>Thu nhỏ / Phóng to Timer</span><kbd>M</kbd></li>
+                <li><span>Đóng bảng chọn / Timer</span><kbd>Esc</kbd></li>
+              </ul>
+            </div>
+          </div>
+
           <button type="button" id="open-timer-btn" class="timer-trigger-btn" title="Mở bộ đếm thời gian Học & Giải lao">
             ⏱ Timer
           </button>
@@ -224,7 +246,7 @@
 
         <div id="past-events-panel" class="completed-panel hidden">
           <p class="completed-retention-note">
-            Sự kiện tự chuyển xuống đây sau 24 giờ diễn ra và xóa vĩnh viễn sau 30 ngày
+            Sự kiện tự chuyển xuống đây sau 24 giờ diễn ra (hoặc khi bấm Xong) và xóa vĩnh viễn sau 30 ngày
           </p>
           <ul id="past-events-list" class="completed-list"></ul>
         </div>
@@ -287,15 +309,6 @@
           </div>
 
           <div id="timer-presets-list" class="timer-presets"></div>
-
-          <div class="timer-presets-section">
-            <div id="timer-presets-list" class="timer-presets"></div>
-            <div id="timer-presets-footer" class="timer-presets-footer hidden">
-              <button type="button" id="timer-restore-defaults-btn" class="timer-restore-btn">
-                ↺ Khôi phục mặc định
-              </button>
-            </div>
-          </div>
 
           <div class="timer-input-grid">
             <div class="timer-field">

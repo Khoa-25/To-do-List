@@ -271,15 +271,81 @@ body {
 .header-right {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
-.shortcut-hint {
-  font-size: 0.78rem;
-  color: var(--muted);
+/* Nút & Panel Bảng phím tắt */
+.shortcut-popover-wrap {
+  position: relative;
+}
+
+.shortcut-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.shortcut-trigger-btn:hover,
+.shortcut-trigger-btn.active {
+  border-color: var(--border-hover);
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.shortcut-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 268px;
+  background: var(--sidebar-bg);
+  border: 1px solid var(--border-hover);
+  border-radius: 11px;
+  padding: 12px 14px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68);
+  z-index: 155;
+  animation: fadeSlide 0.14s ease-out;
+}
+
+.shortcut-popover-head {
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.shortcut-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.shortcut-list li {
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.78rem;
+  color: var(--text);
+}
+
+.shortcut-list li span {
+  color: var(--text-secondary);
 }
 
 kbd {
@@ -292,6 +358,7 @@ kbd {
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--daily-accent);
+  white-space: nowrap;
 }
 
 .timer-trigger-btn {
@@ -484,7 +551,7 @@ kbd {
   box-shadow: 0 0 0 2px rgba(255, 107, 139, 0.2);
 }
 
-.date-input-group input.date-segment {
+input.date-segment {
   background: transparent;
   border: none;
   border-radius: 4px;
@@ -496,21 +563,21 @@ kbd {
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.date-input-group input.date-segment:focus {
+input.date-segment:focus {
   outline: none;
   background: rgba(88, 166, 255, 0.1);
 }
 
-.date-input-group input.date-segment.segment-error {
+input.date-segment.segment-error {
   color: #FF6B8B;
   background: rgba(255, 107, 139, 0.16);
 }
 
-.date-input-group input.date-2 {
+input.date-2 {
   width: 22px;
 }
 
-.date-input-group input.date-4 {
+input.date-4 {
   width: 36px;
 }
 
@@ -829,6 +896,41 @@ input:focus, select:focus {
   flex-direction: column;
 }
 
+/* Vạch phân cách nhóm Sự kiện sắp tới / Danh sách việc cần làm */
+.list-group-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  user-select: none;
+}
+
+.list-group-header.event-group {
+  color: #C297FF;
+}
+
+.list-group-header.with-divider {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--border-hover);
+}
+
+.list-group-header::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.list-group-header.event-group::after {
+  background: rgba(163, 113, 247, 0.2);
+}
+
 .task-item {
   display: flex;
   align-items: center;
@@ -859,7 +961,7 @@ input:focus, select:focus {
   background: rgba(163, 113, 247, 0.1);
 }
 
-/* Hiệu ứng khi tích xong trước lúc chuyển xuống mục Đã hoàn thành */
+/* Hiệu ứng khi tích xong trước lúc chuyển xuống mục lưu trữ */
 .task-item.completing {
   opacity: 0;
   transform: translateX(14px);
@@ -869,6 +971,122 @@ input:focus, select:focus {
 .task-item.completing .item-title {
   text-decoration: line-through;
   color: var(--muted);
+}
+
+/* Khung chỉnh sửa trực tiếp ngay tại dòng (✎) */
+.task-item.is-editing {
+  flex-direction: column;
+  align-items: stretch;
+  background: var(--surface);
+  border: 1px solid var(--primary);
+  box-shadow: 0 0 0 2px rgba(47, 129, 247, 0.18);
+  padding: 10px 12px;
+  margin: 4px 0;
+  cursor: default;
+}
+
+.task-item.is-event.is-editing {
+  border-color: var(--event-accent);
+  box-shadow: 0 0 0 2px rgba(163, 113, 247, 0.2);
+}
+
+.row-edit-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.row-edit-title {
+  flex: 1;
+  font-size: 0.88rem;
+  padding: 6px 9px;
+}
+
+.row-edit-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.row-edit-fields {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.row-edit-clear-date {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.72rem;
+  padding: 4px 7px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.row-edit-clear-date:hover {
+  color: var(--urgent);
+  border-color: rgba(248, 81, 73, 0.35);
+  background: rgba(248, 81, 73, 0.1);
+}
+
+.row-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.row-edit-btn {
+  font-family: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 5px 11px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.row-edit-btn.cancel {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text-secondary);
+}
+
+.row-edit-btn.cancel:hover {
+  color: var(--text);
+  border-color: var(--border-hover);
+  background: var(--surface-hover);
+}
+
+.row-edit-btn.save {
+  background: var(--primary);
+  color: #ffffff;
+}
+
+.row-edit-btn.save:hover {
+  background: var(--primary-hover);
+}
+
+.is-event .row-edit-btn.save {
+  background: #8957E5;
+}
+
+.is-event .row-edit-btn.save:hover {
+  background: #986EE2;
+}
+
+.row-edit-error {
+  font-size: 0.75rem;
+  color: #FF6B8B;
+  margin-top: 6px;
 }
 
 .item-left {
@@ -1094,8 +1312,10 @@ input:focus, select:focus {
   border-color: rgba(139, 148, 158, 0.26);
 }
 
-/* Nút chuyển nhanh từ Việc cần làm sang Sự kiện */
-.convert-event-btn {
+/* Các nút hành động khi rê chuột vào từng hàng */
+.convert-event-btn,
+.complete-event-btn,
+.edit-item-btn {
   background: none;
   border: 1px solid var(--border);
   color: var(--muted);
@@ -1108,7 +1328,14 @@ input:focus, select:focus {
   transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
-.task-item:hover .convert-event-btn {
+.edit-item-btn {
+  font-size: 0.76rem;
+  padding: 2px 6px;
+}
+
+.task-item:hover .convert-event-btn,
+.task-item:hover .complete-event-btn,
+.task-item:hover .edit-item-btn {
   opacity: 1;
 }
 
@@ -1116,6 +1343,18 @@ input:focus, select:focus {
   border-color: var(--event-accent);
   color: #D2A8FF;
   background: var(--event-bg);
+}
+
+.complete-event-btn:hover {
+  border-color: rgba(65, 224, 155, 0.5);
+  color: var(--break-accent);
+  background: rgba(65, 224, 155, 0.12);
+}
+
+.edit-item-btn:hover {
+  border-color: var(--daily-accent);
+  color: var(--daily-accent);
+  background: rgba(88, 166, 255, 0.12);
 }
 
 .delete-btn {
@@ -1732,30 +1971,6 @@ body.has-mini-timer .toast {
   border-color: var(--urgent);
 }
 
-.timer-presets-footer {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 8px;
-}
-
-.timer-restore-btn {
-  background: none;
-  border: 1px dashed var(--border-hover);
-  color: var(--text-secondary);
-  font-family: inherit;
-  font-size: 0.74rem;
-  padding: 4px 10px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.timer-restore-btn:hover {
-  color: var(--daily-accent);
-  border-color: var(--daily-accent);
-  background: rgba(88, 166, 255, 0.08);
-}
-
 .timer-input-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1995,9 +2210,6 @@ body.has-mini-timer .toast {
     width: 100%;
     border-right: none;
     border-bottom: 1px solid var(--border);
-  }
-  .shortcut-hint {
-    display: none;
   }
 }
 
