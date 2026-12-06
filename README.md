@@ -1,4 +1,4 @@
-# To-do List (v3.6)
+# To-do List (v3.6.1)
 
 Ứng dụng quản lý công việc cá nhân và bộ đếm thời gian tập trung chạy trực tiếp trên trình duyệt hoặc đóng gói thành ứng dụng desktop độc lập qua `pywebview` (lưu trữ dữ liệu offline).
 
