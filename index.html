@@ -12,7 +12,7 @@
     <aside class="sidebar">
       <div class="brand">
         <h1>To-do List</h1>
-        <p class="subtitle">v3.5</p>
+        <p class="subtitle">v3.6</p>
       </div>
 
       <!-- Thẻ nhắc nhở việc hằng ngày hôm qua chưa làm xong -->
@@ -90,6 +90,18 @@
           placeholder="Thêm việc mới..."
           required
         />
+
+        <input
+          type="text"
+          id="item-group-input"
+          class="item-group-input"
+          list="group-suggestions"
+          placeholder="Nhóm việc làm (tùy chọn)..."
+          maxlength="32"
+          autocomplete="off"
+          title="Gom các mục cùng môn học, dự án hoặc chủ đề để dễ lọc"
+        />
+        <datalist id="group-suggestions"></datalist>
 
         <div class="composer-actions">
           <div id="date-input-group" class="date-input-group" title="Ngày dd/mm/yyyy và giờ hh:mm (tùy chọn)">
