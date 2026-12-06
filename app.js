@@ -226,7 +226,7 @@ function formatExactDueText(dueDateStr) {
   return formattedDate;
 }
 
-// Tính đếm ngược 4 cấp độ + trạng thái hết hạn
+// Tính đếm ngược 5 cấp độ + trạng thái hết hạn
 function getCountdownInfo(dueDateStr, isEvent = false) {
   const hasTime = dueDateStr.includes('T');
   const [datePart, timePart] = dueDateStr.split('T');
@@ -2288,7 +2288,7 @@ function renderTasks() {
   }
 }
 
-// Dựng từng dòng Sự kiện hoặc Việc cần làm
+// Dựng từng dòng Sự kiện hoặc Việc cần làm (3 cột thẳng hàng: Nhóm | Còn # ngày | Ưu tiên)
 function buildTaskOrEventRow(task) {
   if (editingItemId === task.id) {
     return buildInlineRowEditor(task);
@@ -2318,7 +2318,7 @@ function buildTaskOrEventRow(task) {
     li.style.setProperty('--group-border', groupPalette.border);
   }
 
-  // Kéo thả cho toàn bộ Sự kiện và toàn bộ Việc cần làm (có ngày hay không đều kéo được)
+  // Kéo thả cho toàn bộ Sự kiện và toàn bộ Việc cần làm
   li.draggable = true;
   li.dataset.id = task.id;
 
@@ -2435,28 +2435,6 @@ function buildTaskOrEventRow(task) {
 
   titleRow.appendChild(title);
 
-  if (groupName) {
-    const currentFilter = isEvent ? selectedEventGroup : selectedTaskGroup;
-    const groupPill = document.createElement('button');
-    groupPill.type = 'button';
-    groupPill.className = 'item-group-pill';
-    groupPill.textContent = groupName;
-    groupPill.title =
-      currentFilter === groupName
-        ? 'Bấm để bỏ lọc nhóm này'
-        : `Lọc theo nhóm "${groupName}"`;
-    groupPill.onclick = (e) => {
-      e.stopPropagation();
-      if (isEvent) {
-        selectedEventGroup = selectedEventGroup === groupName ? 'ALL' : groupName;
-      } else {
-        selectedTaskGroup = selectedTaskGroup === groupName ? 'ALL' : groupName;
-      }
-      renderTasks();
-    };
-    titleRow.appendChild(groupPill);
-  }
-
   if (hasDetail) {
     const chevronHint = document.createElement('span');
     chevronHint.className = 'chevron-hint';
@@ -2478,6 +2456,10 @@ function buildTaskOrEventRow(task) {
   const tags = document.createElement('div');
   tags.className = 'task-tags';
 
+  // Nhóm nút thao tác khi rê chuột (nằm bên trái 3 cột)
+  const hoverActions = document.createElement('div');
+  hoverActions.className = 'task-hover-actions';
+
   if (isEvent) {
     const toTaskBtn = document.createElement('button');
     toTaskBtn.type = 'button';
@@ -2488,7 +2470,7 @@ function buildTaskOrEventRow(task) {
       e.stopPropagation();
       convertEventToTask(task.id);
     };
-    tags.appendChild(toTaskBtn);
+    hoverActions.appendChild(toTaskBtn);
 
     const doneEventBtn = document.createElement('button');
     doneEventBtn.type = 'button';
@@ -2499,7 +2481,7 @@ function buildTaskOrEventRow(task) {
       e.stopPropagation();
       completeEventNow(task.id, li);
     };
-    tags.appendChild(doneEventBtn);
+    hoverActions.appendChild(doneEventBtn);
   } else if (task.dueDate) {
     const convertBtn = document.createElement('button');
     convertBtn.type = 'button';
@@ -2510,7 +2492,7 @@ function buildTaskOrEventRow(task) {
       e.stopPropagation();
       convertTaskToEvent(task.id);
     };
-    tags.appendChild(convertBtn);
+    hoverActions.appendChild(convertBtn);
   }
 
   const editBtn = document.createElement('button');
@@ -2525,16 +2507,51 @@ function buildTaskOrEventRow(task) {
     editingItemId = task.id;
     renderTasks();
   };
-  tags.appendChild(editBtn);
+  hoverActions.appendChild(editBtn);
 
+  tags.appendChild(hoverActions);
+
+  // Cột 1: Nhóm
+  const groupCol = document.createElement('div');
+  groupCol.className = 'tag-col col-group';
+  if (groupName) {
+    const currentFilter = isEvent ? selectedEventGroup : selectedTaskGroup;
+    const groupPill = document.createElement('button');
+    groupPill.type = 'button';
+    groupPill.className = 'item-group-pill';
+    groupPill.textContent = groupName;
+    groupPill.title =
+      currentFilter === groupName
+        ? `${groupName} (Bấm để bỏ lọc nhóm này)`
+        : `Lọc theo nhóm "${groupName}"`;
+    groupPill.onclick = (e) => {
+      e.stopPropagation();
+      if (isEvent) {
+        selectedEventGroup = selectedEventGroup === groupName ? 'ALL' : groupName;
+      } else {
+        selectedTaskGroup = selectedTaskGroup === groupName ? 'ALL' : groupName;
+      }
+      renderTasks();
+    };
+    groupCol.appendChild(groupPill);
+  }
+  tags.appendChild(groupCol);
+
+  // Cột 2: Thời hạn / Đếm ngược (Còn # ngày)
+  const countdownCol = document.createElement('div');
+  countdownCol.className = 'tag-col col-countdown';
   if (countdown) {
     const dBadge = document.createElement('span');
     dBadge.className = `badge badge-countdown ${countdown.className}`;
     dBadge.textContent = countdown.text;
     dBadge.title = countdown.tooltip;
-    tags.appendChild(dBadge);
+    countdownCol.appendChild(dBadge);
   }
+  tags.appendChild(countdownCol);
 
+  // Cột 3: Mức độ ưu tiên
+  const priorityCol = document.createElement('div');
+  priorityCol.className = 'tag-col col-priority';
   if (!isEvent) {
     const pBadge = document.createElement('button');
     pBadge.type = 'button';
@@ -2545,8 +2562,9 @@ function buildTaskOrEventRow(task) {
       e.stopPropagation();
       cycleTaskPriority(task.id);
     };
-    tags.appendChild(pBadge);
+    priorityCol.appendChild(pBadge);
   }
+  tags.appendChild(priorityCol);
 
   const delBtn = document.createElement('button');
   delBtn.className = 'delete-btn';

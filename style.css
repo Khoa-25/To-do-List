@@ -1420,13 +1420,47 @@ input:focus, select:focus {
   color: var(--text);
 }
 
+/* Cụm cột cố định bên phải: Sự kiện (Nhóm | Thời hạn) & Việc làm (Thời hạn | Nhóm | Ưu tiên) */
 .task-tags {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  gap: 8px;
   flex-shrink: 0;
   margin-left: auto;
+}
+
+.task-hover-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tag-col {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+.col-countdown {
+  width: 144px;
+}
+
+.col-group {
+  width: 108px;
+}
+
+.col-group .item-group-pill {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-priority {
+  width: 92px;
 }
 
 /* Nhãn mức độ ưu tiên — Linear Neon Glass (Phương án 1) */
@@ -2441,14 +2475,28 @@ body.has-mini-timer .toast {
     height: auto;
     overflow: auto;
   }
+
   .app-layout {
     flex-direction: column;
     height: auto;
   }
+
   .sidebar {
     width: 100%;
     border-right: none;
     border-bottom: 1px solid var(--border);
+  }
+
+  .task-tags {
+    flex-wrap: wrap;
+  }
+
+  .tag-col {
+    width: auto;
+  }
+
+  .tag-col:empty {
+    display: none;
   }
 }
 
