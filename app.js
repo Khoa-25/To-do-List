@@ -155,7 +155,7 @@ function formatExactDueText(dueDateStr) {
   return formattedDate;
 }
 
-// Tính đếm ngược 4 nấc + chuỗi ngày giờ chính xác
+// Tính đếm ngược 5 nấc + chuỗi ngày giờ chính xác
 function getCountdownInfo(dueDateStr, isEvent = false) {
   const hasTime = dueDateStr.includes('T');
   const [datePart, timePart] = dueDateStr.split('T');
@@ -182,7 +182,7 @@ function getCountdownInfo(dueDateStr, isEvent = false) {
     ? `Thời gian: ${formattedDate} lúc ${formattedTime}`
     : `Ngày: ${formattedDate}`;
 
-  // Nấc 4: Quá hạn / Đã diễn ra
+  // Nấc 5: Quá hạn / Đã diễn ra
   if (diffMs <= 0) {
     if (isEvent) {
       return { text: 'Đã diễn ra', className: 'countdown-overdue', tooltip, exactText };
@@ -195,7 +195,7 @@ function getCountdownInfo(dueDateStr, isEvent = false) {
     return { text, className: 'countdown-overdue', tooltip, exactText };
   }
 
-  // Nấc 3: <= 36 giờ -> Đếm theo giờ / phút, màu đỏ phát sáng
+  // Nấc 4: <= 36 giờ -> Đếm theo giờ / phút, màu đỏ san hô phát sáng
   if (diffMs <= URGENT_HOURS_THRESHOLD_MS) {
     const totalMinutes = Math.ceil(diffMs / (60 * 1000));
     if (totalMinutes < 60) {
@@ -219,7 +219,7 @@ function getCountdownInfo(dueDateStr, isEvent = false) {
   const targetMidnight = new Date(y, m - 1, d);
   const diffDays = Math.round((targetMidnight - todayMidnight) / (24 * HOUR_MS));
 
-  // Nấc 2: <= 3 ngày (và > 36 giờ) -> Còn # ngày, màu vàng hổ phách Sắc độ 1
+  // Nấc 3: <= 3 ngày (và > 36 giờ) -> Còn # ngày, màu vàng hổ phách Sắc độ 1
   if (diffDays <= 3) {
     return {
       text: `Còn ${diffDays} ngày`,
@@ -229,7 +229,17 @@ function getCountdownInfo(dueDateStr, isEvent = false) {
     };
   }
 
-  // Nấc 1: > 3 ngày -> Còn # năm # tháng # ngày (ẩn số 0)
+  // Nấc 2: 4 - 7 ngày -> Còn # ngày, màu xanh ngọc Teal (#2DD4BF)
+  if (diffDays <= 7) {
+    return {
+      text: `Còn ${diffDays} ngày`,
+      className: 'countdown-upcoming',
+      tooltip,
+      exactText
+    };
+  }
+
+  // Nấc 1: > 7 ngày -> Còn # năm # tháng # ngày (ẩn số 0)
   const { years, months, days } = diffCalendarYMD(todayMidnight, targetMidnight);
   return {
     text: formatYMDCountdown(years, months, days),
@@ -1292,6 +1302,16 @@ function undoLastAction() {
   if (undoStack.length === 0) return;
   const last = undoStack.pop();
 
+  if (last.type === 'convertToTask' || last.type === 'convertToEvent') {
+    tasks = tasks.map((t) => (t.id === last.id ? { ...last.prevTask } : t));
+    tasks = sortTasks(tasks);
+    Storage.saveTasks(tasks);
+    renderTasks();
+    if (toastTimer) clearTimeout(toastTimer);
+    undoToast.classList.add('hidden');
+    return;
+  }
+
   if (last.type === 'complete') {
     completedTasks = completedTasks.filter((t) => t.id !== last.task.id);
     Storage.saveCompletedTasks(completedTasks);
@@ -1439,16 +1459,41 @@ function convertTaskToEvent(id) {
   }
 
   clearComposerError();
+  const prevSnapshot = { ...target };
   tasks[index] = {
     ...target,
     type: 'event'
   };
   tasks = sortTasks(tasks);
   Storage.saveTasks(tasks);
+  undoStack.push({ type: 'convertToEvent', prevTask: prevSnapshot, id });
   if (archiveExpiredEvents()) {
     renderArchivePanels();
   }
   renderTasks();
+  showUndoToast('Đã chuyển thành Sự kiện');
+}
+
+// Chuyển đổi nhanh một Sự kiện sang Việc cần làm (mức ưu tiên mặc định: Trung bình)
+function convertEventToTask(id) {
+  const index = tasks.findIndex((t) => t.id === id);
+  if (index === -1) return;
+
+  const target = tasks[index];
+  if (target.type !== 'event') return;
+
+  clearComposerError();
+  const prevSnapshot = { ...target };
+  tasks[index] = {
+    ...target,
+    type: 'task',
+    priority: target.priority || 'P2'
+  };
+  tasks = sortTasks(tasks);
+  Storage.saveTasks(tasks);
+  undoStack.push({ type: 'convertToTask', prevTask: prevSnapshot, id });
+  renderTasks();
+  showUndoToast('Đã chuyển sự kiện thành Việc cần làm');
 }
 
 // Tạo khung chỉnh sửa đầy đủ (Tên + Ngày + Giờ + Mức ưu tiên) ngay tại dòng (✎)
@@ -1899,6 +1944,17 @@ function renderTasks() {
     tags.className = 'task-tags';
 
     if (isEvent) {
+      const toTaskBtn = document.createElement('button');
+      toTaskBtn.type = 'button';
+      toTaskBtn.className = 'convert-task-btn';
+      toTaskBtn.textContent = '⇄ Việc làm';
+      toTaskBtn.title = 'Chuyển sự kiện này thành Việc cần làm';
+      toTaskBtn.onclick = (e) => {
+        e.stopPropagation();
+        convertEventToTask(task.id);
+      };
+      tags.appendChild(toTaskBtn);
+
       const doneEventBtn = document.createElement('button');
       doneEventBtn.type = 'button';
       doneEventBtn.className = 'complete-event-btn';
