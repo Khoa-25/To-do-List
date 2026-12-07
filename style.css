@@ -1420,7 +1420,7 @@ input:focus, select:focus {
   color: var(--text);
 }
 
-/* Cụm cột cố định bên phải: Sự kiện (Nhóm | Thời hạn) & Việc làm (Thời hạn | Nhóm | Ưu tiên) */
+/* Cụm cột cố định bên phải: Sự kiện (Thời hạn | Nhóm) & Việc làm (Thời hạn | Nhóm | Ưu tiên) */
 .task-tags {
   display: flex;
   align-items: center;
@@ -1448,7 +1448,8 @@ input:focus, select:focus {
 }
 
 .col-group {
-  width: 108px;
+  width: 92px;
+  justify-content: center;
 }
 
 .col-group .item-group-pill {

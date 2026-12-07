@@ -2288,7 +2288,7 @@ function renderTasks() {
   }
 }
 
-// Dựng từng dòng Sự kiện hoặc Việc cần làm (3 cột thẳng hàng: Nhóm | Còn # ngày | Ưu tiên)
+// Dựng từng dòng Sự kiện (Còn # ngày | Nhóm) hoặc Việc cần làm (Còn # ngày | Nhóm | Ưu tiên)
 function buildTaskOrEventRow(task) {
   if (editingItemId === task.id) {
     return buildInlineRowEditor(task);
@@ -2511,7 +2511,19 @@ function buildTaskOrEventRow(task) {
 
   tags.appendChild(hoverActions);
 
-  // Cột 1: Nhóm
+  // Cột 1: Thời hạn / Đếm ngược (Còn # ngày)
+  const countdownCol = document.createElement('div');
+  countdownCol.className = 'tag-col col-countdown';
+  if (countdown) {
+    const dBadge = document.createElement('span');
+    dBadge.className = `badge badge-countdown ${countdown.className}`;
+    dBadge.textContent = countdown.text;
+    dBadge.title = countdown.tooltip;
+    countdownCol.appendChild(dBadge);
+  }
+  tags.appendChild(countdownCol);
+
+  // Cột 2: Nhóm
   const groupCol = document.createElement('div');
   groupCol.className = 'tag-col col-group';
   if (groupName) {
@@ -2537,22 +2549,10 @@ function buildTaskOrEventRow(task) {
   }
   tags.appendChild(groupCol);
 
-  // Cột 2: Thời hạn / Đếm ngược (Còn # ngày)
-  const countdownCol = document.createElement('div');
-  countdownCol.className = 'tag-col col-countdown';
-  if (countdown) {
-    const dBadge = document.createElement('span');
-    dBadge.className = `badge badge-countdown ${countdown.className}`;
-    dBadge.textContent = countdown.text;
-    dBadge.title = countdown.tooltip;
-    countdownCol.appendChild(dBadge);
-  }
-  tags.appendChild(countdownCol);
-
-  // Cột 3: Mức độ ưu tiên
-  const priorityCol = document.createElement('div');
-  priorityCol.className = 'tag-col col-priority';
+  // Cột 3: Mức độ ưu tiên (chỉ hiển thị ở Việc cần làm)
   if (!isEvent) {
+    const priorityCol = document.createElement('div');
+    priorityCol.className = 'tag-col col-priority';
     const pBadge = document.createElement('button');
     pBadge.type = 'button';
     pBadge.className = `badge badge-${task.priority} badge-priority-btn`;
@@ -2563,8 +2563,8 @@ function buildTaskOrEventRow(task) {
       cycleTaskPriority(task.id);
     };
     priorityCol.appendChild(pBadge);
+    tags.appendChild(priorityCol);
   }
-  tags.appendChild(priorityCol);
 
   const delBtn = document.createElement('button');
   delBtn.className = 'delete-btn';
