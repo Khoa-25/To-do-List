@@ -1,4 +1,4 @@
-# To-do List (v3.6.2)
+# To-do List (v3.6.3)
 
 Ứng dụng quản lý công việc cá nhân và bộ đếm thời gian tập trung chạy trực tiếp trên trình duyệt hoặc đóng gói thành ứng dụng desktop độc lập qua `pywebview` (lưu trữ dữ liệu offline).
 
@@ -11,7 +11,7 @@
 
 ### 2. Việc cần làm & Sự kiện (Cột phải)
 - **Phân loại Việc làm / Sự kiện & Chuyển đổi hai chiều:**
-  - **Sự kiện:** Ghim trên cùng danh sách dưới nhóm *Sự kiện sắp tới*, bắt buộc nhập ngày, tự động chuyển xuống ngăn *Sự kiện đã qua* sau 24 giờ diễn ra hoặc bấm nút `✓ Xong` để chuyển ngay. Hỗ trợ chuyển đổi thành Việc cần làm (`⇄ Việc làm`).
+  - **Sự kiện:** Ghim trên cùng danh sách dưới nhóm *Sự kiện sắp tới*, bắt buộc nhập ngày, tự động chuyển xuống ngăn *Sự kiện đã qua* sau 24 giờ diễn ra hoặc bấm nút `✓` để chuyển ngay. Hỗ trợ chuyển đổi thành Việc cần làm (`⇄ Việc làm`).
   - **Việc làm:** Phân mức ưu tiên (**Cao**, **Trung bình**, **Thấp**), có thể kèm hạn chót hoặc để trống, và hỗ trợ chuyển nhanh thành Sự kiện (`⇄ Sự kiện`).
   - Khi chuyển đổi qua lại giữa *Việc làm* và *Sự kiện*, mục được đưa về trạng thái chưa phân nhóm để giữ hai hệ thống nhóm độc lập (bấm `Ctrl + Z` để hoàn tác về nguyên trạng).
   - Tự động hiển thị đường phân tách rõ ràng giữa *Sự kiện sắp tới* và *Danh sách việc cần làm* khi có cả hai nhóm.
