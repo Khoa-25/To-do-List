@@ -2541,9 +2541,24 @@ function buildTaskOrEventRow(task) {
     tags.appendChild(priorityCol);
   }
 
-  // Cụm nút cuối dòng: [✓ (nếu là Sự kiện)] | ✎ | ×
+  // Cụm nút cuối dòng: ✎ | [✓ (nếu là Sự kiện)] | ×
   const rowEndActions = document.createElement('div');
   rowEndActions.className = 'row-end-actions';
+
+  const editBtn = document.createElement('button');
+  editBtn.type = 'button';
+  editBtn.className = 'edit-item-btn';
+  editBtn.textContent = '✎';
+  editBtn.title = isEvent
+    ? 'Sửa tên, nhóm hoặc ngày giờ sự kiện'
+    : 'Sửa tên, nhóm, hạn chót hoặc mức ưu tiên';
+  editBtn.onclick = (e) => {
+    e.stopPropagation();
+    editingItemId = task.id;
+    renderTasks();
+  };
+
+  rowEndActions.appendChild(editBtn);
 
   if (isEvent) {
     const doneEventBtn = document.createElement('button');
@@ -2559,19 +2574,6 @@ function buildTaskOrEventRow(task) {
     rowEndActions.appendChild(doneEventBtn);
   }
 
-  const editBtn = document.createElement('button');
-  editBtn.type = 'button';
-  editBtn.className = 'edit-item-btn';
-  editBtn.textContent = '✎';
-  editBtn.title = isEvent
-    ? 'Sửa tên, nhóm hoặc ngày giờ sự kiện'
-    : 'Sửa tên, nhóm, hạn chót hoặc mức ưu tiên';
-  editBtn.onclick = (e) => {
-    e.stopPropagation();
-    editingItemId = task.id;
-    renderTasks();
-  };
-
   const delBtn = document.createElement('button');
   delBtn.className = 'delete-btn';
   delBtn.textContent = '×';
@@ -2581,7 +2583,7 @@ function buildTaskOrEventRow(task) {
     deleteActiveTask(task.id);
   };
 
-  rowEndActions.append(editBtn, delBtn);
+  rowEndActions.appendChild(delBtn);
   li.append(left, tags, rowEndActions);
   return li;
 }
