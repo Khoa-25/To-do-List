@@ -2456,7 +2456,7 @@ function buildTaskOrEventRow(task) {
   const tags = document.createElement('div');
   tags.className = 'task-tags';
 
-  // Nhóm nút thao tác khi rê chuột (nằm bên trái 3 cột)
+  // Nhóm nút thao tác khi rê chuột (nằm bên trái các cột)
   const hoverActions = document.createElement('div');
   hoverActions.className = 'task-hover-actions';
 
@@ -2494,20 +2494,6 @@ function buildTaskOrEventRow(task) {
     };
     hoverActions.appendChild(convertBtn);
   }
-
-  const editBtn = document.createElement('button');
-  editBtn.type = 'button';
-  editBtn.className = 'edit-item-btn';
-  editBtn.textContent = '✎';
-  editBtn.title = isEvent
-    ? 'Sửa tên, nhóm hoặc ngày giờ sự kiện'
-    : 'Sửa tên, nhóm, hạn chót hoặc mức ưu tiên';
-  editBtn.onclick = (e) => {
-    e.stopPropagation();
-    editingItemId = task.id;
-    renderTasks();
-  };
-  hoverActions.appendChild(editBtn);
 
   tags.appendChild(hoverActions);
 
@@ -2566,6 +2552,23 @@ function buildTaskOrEventRow(task) {
     tags.appendChild(priorityCol);
   }
 
+  // Cụm nút cuối dòng: Nút chỉnh sửa (✎) nằm kế bên nút xóa (×)
+  const rowEndActions = document.createElement('div');
+  rowEndActions.className = 'row-end-actions';
+
+  const editBtn = document.createElement('button');
+  editBtn.type = 'button';
+  editBtn.className = 'edit-item-btn';
+  editBtn.textContent = '✎';
+  editBtn.title = isEvent
+    ? 'Sửa tên, nhóm hoặc ngày giờ sự kiện'
+    : 'Sửa tên, nhóm, hạn chót hoặc mức ưu tiên';
+  editBtn.onclick = (e) => {
+    e.stopPropagation();
+    editingItemId = task.id;
+    renderTasks();
+  };
+
   const delBtn = document.createElement('button');
   delBtn.className = 'delete-btn';
   delBtn.textContent = '×';
@@ -2575,7 +2578,8 @@ function buildTaskOrEventRow(task) {
     deleteActiveTask(task.id);
   };
 
-  li.append(left, tags, delBtn);
+  rowEndActions.append(editBtn, delBtn);
+  li.append(left, tags, rowEndActions);
   return li;
 }
 
