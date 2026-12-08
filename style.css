@@ -1565,7 +1565,7 @@ input:focus, select:focus {
   border-color: rgba(139, 148, 158, 0.26);
 }
 
-/* Cụm nút cuối dòng (✎ và ×) */
+/* Cụm nút cuối dòng ([✓], ✎ và ×) */
 .row-end-actions {
   display: inline-flex;
   align-items: center;
@@ -1591,6 +1591,7 @@ input:focus, select:focus {
   transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
+.complete-event-btn,
 .edit-item-btn {
   font-size: 0.76rem;
   padding: 2px 6px;

@@ -2288,7 +2288,7 @@ function renderTasks() {
   }
 }
 
-// Dựng từng dòng Sự kiện (Còn # ngày | Nhóm) hoặc Việc cần làm (Còn # ngày | Nhóm | Ưu tiên)
+// Dựng từng dòng Sự kiện (Còn # ngày | Nhóm | ✓ | ✎ | ×) hoặc Việc cần làm (Còn # ngày | Nhóm | Ưu tiên | ✎ | ×)
 function buildTaskOrEventRow(task) {
   if (editingItemId === task.id) {
     return buildInlineRowEditor(task);
@@ -2456,7 +2456,7 @@ function buildTaskOrEventRow(task) {
   const tags = document.createElement('div');
   tags.className = 'task-tags';
 
-  // Nhóm nút thao tác khi rê chuột (nằm bên trái các cột)
+  // Nhóm nút thao tác chuyển đổi khi rê chuột (nằm bên trái các cột)
   const hoverActions = document.createElement('div');
   hoverActions.className = 'task-hover-actions';
 
@@ -2471,17 +2471,6 @@ function buildTaskOrEventRow(task) {
       convertEventToTask(task.id);
     };
     hoverActions.appendChild(toTaskBtn);
-
-    const doneEventBtn = document.createElement('button');
-    doneEventBtn.type = 'button';
-    doneEventBtn.className = 'complete-event-btn';
-    doneEventBtn.textContent = '✓ Xong';
-    doneEventBtn.title = 'Đánh dấu sự kiện đã xong và chuyển xuống ngăn Sự kiện đã qua';
-    doneEventBtn.onclick = (e) => {
-      e.stopPropagation();
-      completeEventNow(task.id, li);
-    };
-    hoverActions.appendChild(doneEventBtn);
   } else if (task.dueDate) {
     const convertBtn = document.createElement('button');
     convertBtn.type = 'button';
@@ -2552,9 +2541,23 @@ function buildTaskOrEventRow(task) {
     tags.appendChild(priorityCol);
   }
 
-  // Cụm nút cuối dòng: Nút chỉnh sửa (✎) nằm kế bên nút xóa (×)
+  // Cụm nút cuối dòng: [✓ (nếu là Sự kiện)] | ✎ | ×
   const rowEndActions = document.createElement('div');
   rowEndActions.className = 'row-end-actions';
+
+  if (isEvent) {
+    const doneEventBtn = document.createElement('button');
+    doneEventBtn.type = 'button';
+    doneEventBtn.className = 'complete-event-btn';
+    doneEventBtn.textContent = '✓';
+    doneEventBtn.title = 'Đánh dấu sự kiện đã xong và chuyển xuống ngăn Sự kiện đã qua';
+    doneEventBtn.setAttribute('aria-label', 'Đánh dấu sự kiện đã xong');
+    doneEventBtn.onclick = (e) => {
+      e.stopPropagation();
+      completeEventNow(task.id, li);
+    };
+    rowEndActions.appendChild(doneEventBtn);
+  }
 
   const editBtn = document.createElement('button');
   editBtn.type = 'button';
@@ -2865,7 +2868,7 @@ function completeAndArchiveTask(id, listItemEl) {
   }, 280);
 }
 
-// Bấm ✓ Xong trên sự kiện -> chuyển ngay vào ngăn Sự kiện đã qua
+// Bấm ✓ trên sự kiện -> chuyển ngay vào ngăn Sự kiện đã qua
 function completeEventNow(id, listItemEl) {
   listItemEl.classList.add('completing');
   setTimeout(() => {
