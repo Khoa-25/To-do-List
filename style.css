@@ -878,6 +878,11 @@ input:focus, select:focus {
   border-color: var(--primary);
 }
 
+button:focus-visible {
+  outline: 2px solid var(--daily-accent);
+  outline-offset: 2px;
+}
+
 .btn {
   padding: 7px 12px;
   border: 1px solid transparent;
@@ -1073,7 +1078,7 @@ input:focus, select:focus {
 
 .task-item {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   padding: 10px 8px;
@@ -1283,8 +1288,8 @@ input:focus, select:focus {
 }
 
 .task-item .item-left {
-  flex: 1 1 190px;
-  min-width: 165px;
+  flex: 1;
+  min-width: 0;
 }
 
 .event-icon {
@@ -1420,7 +1425,7 @@ input:focus, select:focus {
   color: var(--text);
 }
 
-/* Cụm cột cố định bên phải: Sự kiện (Thời hạn | Nhóm) & Việc làm (Thời hạn | Nhóm | Ưu tiên) */
+/* Cụm cột cố định bên phải: Sự kiện (Thời hạn | Nhóm | [trống]) & Việc làm (Thời hạn | Nhóm | Ưu tiên) */
 .task-tags {
   display: flex;
   align-items: center;
@@ -1444,11 +1449,11 @@ input:focus, select:focus {
 }
 
 .col-countdown {
-  width: 144px;
+  width: 132px;
 }
 
 .col-group {
-  width: 92px;
+  width: 86px;
   justify-content: center;
 }
 
@@ -1461,7 +1466,7 @@ input:focus, select:focus {
 }
 
 .col-priority {
-  width: 92px;
+  width: 86px;
 }
 
 /* Nhãn mức độ ưu tiên — Linear Neon Glass (Phương án 1) */
@@ -1565,11 +1570,13 @@ input:focus, select:focus {
   border-color: rgba(139, 148, 158, 0.26);
 }
 
-/* Cụm nút cuối dòng ([✓], ✎ và ×) */
+/* Cụm nút cuối dòng (✎ | [✓] | ×) */
 .row-end-actions {
   display: inline-flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 4px;
+  min-width: 82px;
   flex-shrink: 0;
 }
 
@@ -2481,7 +2488,7 @@ body.has-mini-timer .toast {
   background: var(--break-accent);
 }
 
-@media (max-width: 820px) {
+@media (max-width: 900px) {
   body {
     height: auto;
     overflow: auto;
@@ -2496,6 +2503,14 @@ body.has-mini-timer .toast {
     width: 100%;
     border-right: none;
     border-bottom: 1px solid var(--border);
+  }
+
+  .task-item {
+    flex-wrap: wrap;
+  }
+
+  .row-end-actions {
+    min-width: auto;
   }
 
   .task-tags {

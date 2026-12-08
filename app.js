@@ -1601,11 +1601,17 @@ function convertEventToTask(id) {
 
   clearComposerError();
   const prevSnapshot = { ...target };
+  const nextPriority = target.priority || 'P2';
+  const minManualOrder = tasks
+    .filter((t) => t.type !== 'event' && t.priority === nextPriority)
+    .reduce((min, t) => Math.min(min, t.manualOrder ?? 0), 0);
+
   tasks[index] = {
     ...target,
     type: 'task',
     group: null,
-    priority: target.priority || 'P2'
+    priority: nextPriority,
+    manualOrder: minManualOrder - 1
   };
   tasks = sortTasks(tasks);
   Storage.saveTasks(tasks);
@@ -1824,31 +1830,99 @@ function buildInlineRowEditor(task) {
     }
   };
 
-  // Tự động nhảy ô nhập số
+  // Tự động nhảy ô nhập số, điều hướng phím tắt & tự thêm số 0 ở đầu
   dIn.addEventListener('input', () => {
     errEl.classList.add('hidden');
     dIn.value = dIn.value.replace(/\D/g, '').slice(0, 2);
     if (dIn.value.length === 2) { mIn.focus(); mIn.select(); }
   });
+  dIn.addEventListener('keydown', (e) => {
+    if (e.key === '/') {
+      e.preventDefault();
+      if (dIn.value.length === 1) dIn.value = dIn.value.padStart(2, '0');
+      mIn.focus();
+      mIn.select();
+    }
+  });
+  dIn.addEventListener('blur', () => {
+    if (dIn.value.length === 1) dIn.value = dIn.value.padStart(2, '0');
+  });
+
   mIn.addEventListener('input', () => {
     errEl.classList.add('hidden');
     mIn.value = mIn.value.replace(/\D/g, '').slice(0, 2);
     if (mIn.value.length === 2) { yIn.focus(); yIn.select(); }
   });
+  mIn.addEventListener('keydown', (e) => {
+    if (e.key === '/') {
+      e.preventDefault();
+      if (mIn.value.length === 1) mIn.value = mIn.value.padStart(2, '0');
+      yIn.focus();
+      yIn.select();
+    } else if (e.key === 'Backspace' && mIn.value === '') {
+      e.preventDefault();
+      dIn.focus();
+    }
+  });
+  mIn.addEventListener('blur', () => {
+    if (mIn.value.length === 1) mIn.value = mIn.value.padStart(2, '0');
+  });
+
   yIn.addEventListener('input', () => {
     errEl.classList.add('hidden');
     yIn.value = yIn.value.replace(/\D/g, '').slice(0, 4);
   });
+  yIn.addEventListener('keydown', (e) => {
+    if (e.key === ':' || (e.key === ' ' && yIn.value.length === 4)) {
+      e.preventDefault();
+      hIn.focus();
+      hIn.select();
+    } else if (e.key === 'Backspace' && yIn.value === '') {
+      e.preventDefault();
+      mIn.focus();
+    }
+  });
+
   hIn.addEventListener('input', () => {
     errEl.classList.add('hidden');
     hIn.value = hIn.value.replace(/\D/g, '').slice(0, 2);
     timeBox.classList.toggle('has-value', Boolean(hIn.value || minIn.value));
     if (hIn.value.length === 2) { minIn.focus(); minIn.select(); }
   });
+  hIn.addEventListener('keydown', (e) => {
+    if (e.key === ':') {
+      e.preventDefault();
+      if (hIn.value.length === 1) hIn.value = hIn.value.padStart(2, '0');
+      minIn.focus();
+      minIn.select();
+    } else if (e.key === 'Backspace' && hIn.value === '') {
+      e.preventDefault();
+      yIn.focus();
+    }
+  });
+  hIn.addEventListener('blur', () => {
+    if (hIn.value.length === 1) {
+      hIn.value = hIn.value.padStart(2, '0');
+      timeBox.classList.toggle('has-value', true);
+    }
+  });
+
   minIn.addEventListener('input', () => {
     errEl.classList.add('hidden');
     minIn.value = minIn.value.replace(/\D/g, '').slice(0, 2);
     timeBox.classList.toggle('has-value', Boolean(hIn.value || minIn.value));
+  });
+  minIn.addEventListener('keydown', (e) => {
+    if (e.key === 'Backspace' && minIn.value === '') {
+      e.preventDefault();
+      hIn.focus();
+    }
+  });
+  minIn.addEventListener('blur', () => {
+    if (minIn.value.length === 1) {
+      minIn.value = minIn.value.padStart(2, '0');
+      timeBox.classList.toggle('has-value', true);
+    }
   });
 
   const cancelEdit = () => {
@@ -2288,7 +2362,7 @@ function renderTasks() {
   }
 }
 
-// Dựng từng dòng Sự kiện (Còn # ngày | Nhóm | ✓ | ✎ | ×) hoặc Việc cần làm (Còn # ngày | Nhóm | Ưu tiên | ✎ | ×)
+// Dựng từng dòng Sự kiện (Còn # ngày | Nhóm | [trống] | ✎ | ✓ | ×) hoặc Việc cần làm (Còn # ngày | Nhóm | Ưu tiên | ✎ | ×)
 function buildTaskOrEventRow(task) {
   if (editingItemId === task.id) {
     return buildInlineRowEditor(task);
@@ -2524,10 +2598,10 @@ function buildTaskOrEventRow(task) {
   }
   tags.appendChild(groupCol);
 
-  // Cột 3: Mức độ ưu tiên (chỉ hiển thị ở Việc cần làm)
+  // Cột 3: Mức độ ưu tiên (Sự kiện để trống để giữ thẳng trục cột với Việc cần làm)
+  const priorityCol = document.createElement('div');
+  priorityCol.className = 'tag-col col-priority';
   if (!isEvent) {
-    const priorityCol = document.createElement('div');
-    priorityCol.className = 'tag-col col-priority';
     const pBadge = document.createElement('button');
     pBadge.type = 'button';
     pBadge.className = `badge badge-${task.priority} badge-priority-btn`;
@@ -2538,8 +2612,8 @@ function buildTaskOrEventRow(task) {
       cycleTaskPriority(task.id);
     };
     priorityCol.appendChild(pBadge);
-    tags.appendChild(priorityCol);
   }
+  tags.appendChild(priorityCol);
 
   // Cụm nút cuối dòng: ✎ | [✓ (nếu là Sự kiện)] | ×
   const rowEndActions = document.createElement('div');
@@ -2845,6 +2919,7 @@ function updateTaskTitle(id, newTitle) {
 
 // Tích hoàn thành việc cần làm -> trượt vào ngăn Đã hoàn thành
 function completeAndArchiveTask(id, listItemEl) {
+  if (listItemEl.classList.contains('completing')) return;
   listItemEl.classList.add('completing');
   setTimeout(() => {
     const index = tasks.findIndex((t) => t.id === id);
@@ -2872,6 +2947,7 @@ function completeAndArchiveTask(id, listItemEl) {
 
 // Bấm ✓ trên sự kiện -> chuyển ngay vào ngăn Sự kiện đã qua
 function completeEventNow(id, listItemEl) {
+  if (listItemEl.classList.contains('completing')) return;
   listItemEl.classList.add('completing');
   setTimeout(() => {
     const index = tasks.findIndex((t) => t.id === id);
@@ -3022,15 +3098,19 @@ function permanentlyDeletePastEvent(id) {
     } catch (e) {}
   }
 
-  try {
-    const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
-    if (saved) {
-      if (saved.studyMins) studyInput.value = saved.studyMins;
-      if (saved.breakMins) breakInput.value = saved.breakMins;
-      if (typeof saved.showTip === 'boolean') showTipCheckbox.checked = saved.showTip;
-      if (typeof saved.autoLoop === 'boolean') autoLoopCheckbox.checked = saved.autoLoop;
-    }
-  } catch (e) {}
+  function applySavedPrefsFromStorage() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PREFS_KEY) || 'null');
+      if (saved) {
+        if (saved.studyMins) studyInput.value = saved.studyMins;
+        if (saved.breakMins) breakInput.value = saved.breakMins;
+        if (typeof saved.showTip === 'boolean') showTipCheckbox.checked = saved.showTip;
+        if (typeof saved.autoLoop === 'boolean') autoLoopCheckbox.checked = saved.autoLoop;
+      }
+    } catch (e) {}
+  }
+
+  applySavedPrefsFromStorage();
 
   function savePrefs() {
     try {
@@ -3411,6 +3491,12 @@ function permanentlyDeletePastEvent(id) {
     }
   });
 
+  window.addEventListener('ff:data-hydrated', () => {
+    presets = loadPresets();
+    applySavedPrefsFromStorage();
+    renderPresetsAndSync();
+  });
+
   renderPresetsAndSync();
 })();
 
@@ -3466,7 +3552,7 @@ document.addEventListener('keydown', (e) => {
 });
 
 // Tự động cập nhật đếm ngược, chuyển sự kiện quá 24h & dọn mục quá 30 ngày
-setInterval(() => {
+function refreshPeriodicState() {
   const latestDay = getTodayKey();
   if (latestDay !== currentDayKey) {
     currentDayKey = latestDay;
@@ -3493,6 +3579,12 @@ setInterval(() => {
   ) {
     renderArchivePanels();
   }
+}
+
+setInterval(() => {
+  if (!document.hidden) {
+    refreshPeriodicState();
+  }
 }, 30000);
 
 // Khởi chạy lần đầu
@@ -3502,3 +3594,151 @@ renderYesterdayReminder();
 renderDaily();
 renderTasks();
 renderArchivePanels();
+
+// ================= ĐỒNG BỘ DỮ LIỆU RA To-do_List_Data\todo_data.json =================
+let isDesktopSyncEnabled = false;
+let isDesktopHydrated = false;
+let desktopSyncTimer = null;
+
+function hasLocalAppData() {
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith('ff_')) return true;
+  }
+  return false;
+}
+
+function flushDesktopSyncNow() {
+  if (desktopSyncTimer) {
+    clearTimeout(desktopSyncTimer);
+    desktopSyncTimer = null;
+  }
+  if (!isDesktopSyncEnabled) return;
+  if (
+    window.pywebview &&
+    window.pywebview.api &&
+    typeof window.pywebview.api.save_data === 'function'
+  ) {
+    const snapshot = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('ff_')) {
+        snapshot[k] = localStorage.getItem(k);
+      }
+    }
+    if (Object.keys(snapshot).length > 0) {
+      window.pywebview.api.save_data(snapshot);
+    }
+  }
+}
+
+function syncAllToDesktopFile() {
+  if (!isDesktopSyncEnabled) return;
+  if (desktopSyncTimer) clearTimeout(desktopSyncTimer);
+  desktopSyncTimer = setTimeout(flushDesktopSyncNow, 300);
+}
+
+function enableDesktopStorageHook() {
+  if (isDesktopSyncEnabled) return;
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  const origRemoveItem = localStorage.removeItem.bind(localStorage);
+
+  localStorage.setItem = function (key, value) {
+    origSetItem(key, value);
+    if (key && key.startsWith('ff_')) {
+      syncAllToDesktopFile();
+    }
+  };
+
+  localStorage.removeItem = function (key) {
+    origRemoveItem(key);
+    if (key && key.startsWith('ff_')) {
+      syncAllToDesktopFile();
+    }
+  };
+
+  isDesktopSyncEnabled = true;
+}
+
+async function hydrateFromDesktopFile() {
+  if (isDesktopHydrated) return;
+
+  if (
+    !window.pywebview ||
+    !window.pywebview.api ||
+    typeof window.pywebview.api.load_data !== 'function'
+  ) {
+    return;
+  }
+
+  isDesktopHydrated = true;
+
+  try {
+    const saved = await window.pywebview.api.load_data();
+
+    if (saved && typeof saved === 'object' && Object.keys(saved).length > 0) {
+      let hasDiff = false;
+      Object.entries(saved).forEach(([k, v]) => {
+        if (v !== null && v !== undefined) {
+          const strVal = typeof v === 'string' ? v : JSON.stringify(v);
+          if (localStorage.getItem(k) !== strVal) {
+            localStorage.setItem(k, strVal);
+            hasDiff = true;
+          }
+        }
+      });
+
+      // Chỉ render lại giao diện nếu todo_data.json có dữ liệu khác cache hiện tại
+      if (hasDiff) {
+        eventSortMode = Storage.getEventSortMode();
+        taskSortMode = Storage.getTaskSortMode();
+        dailyTasks = Storage.getDailyTasks();
+        tasks = sortTasks(hydrateOrders(Storage.getTasks().filter((t) => !t.completed)));
+        completedTasks = purgeExpiredCompletedTasks(Storage.getCompletedTasks());
+        pastEvents = purgeExpiredPastEvents(Storage.getPastEvents());
+
+        const archivedOnBoot = archiveExpiredEvents();
+        syncDailySnapshotAndReminder();
+        renderYesterdayReminder();
+        renderDaily();
+        renderTasks();
+        renderArchivePanels();
+        window.dispatchEvent(new Event('ff:data-hydrated'));
+
+        enableDesktopStorageHook();
+        if (archivedOnBoot) {
+          flushDesktopSyncNow();
+        }
+        return;
+      }
+    }
+
+    enableDesktopStorageHook();
+    // Nếu todo_data.json trống nhưng localStorage đã có dữ liệu, ghi đồng bộ ngay lần đầu
+    if ((!saved || Object.keys(saved).length === 0) && hasLocalAppData()) {
+      flushDesktopSyncNow();
+    }
+  } catch (err) {
+    enableDesktopStorageHook();
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    flushDesktopSyncNow();
+  } else {
+    refreshPeriodicState();
+  }
+});
+window.addEventListener('pagehide', flushDesktopSyncNow);
+window.addEventListener('beforeunload', flushDesktopSyncNow);
+
+if (
+  window.pywebview &&
+  window.pywebview.api &&
+  typeof window.pywebview.api.load_data === 'function'
+) {
+  hydrateFromDesktopFile();
+} else {
+  window.addEventListener('pywebviewready', hydrateFromDesktopFile, { once: true });
+}

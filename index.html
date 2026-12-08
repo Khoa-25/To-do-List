@@ -29,6 +29,7 @@
         <input
           type="text"
           id="daily-title"
+          aria-label="Thêm việc lặp mỗi ngày"
           placeholder="Thêm việc lặp mỗi ngày..."
           required
         />
@@ -87,6 +88,7 @@
         <input
           type="text"
           id="task-title"
+          aria-label="Tên việc cần làm hoặc sự kiện"
           placeholder="Thêm việc mới..."
           required
         />
@@ -207,7 +209,7 @@
             </div>
           </div>
 
-          <select id="task-priority" title="Mức độ ưu tiên">
+          <select id="task-priority" title="Mức độ ưu tiên" aria-label="Mức độ ưu tiên">
             <option value="P1">Ưu tiên: Cao</option>
             <option value="P2" selected>Ưu tiên: Trung bình</option>
             <option value="P3">Ưu tiên: Thấp</option>
@@ -217,7 +219,7 @@
       </form>
 
       <!-- Thông báo lỗi ngày / giờ không hợp lệ hoặc quá hạn -->
-      <div id="composer-error" class="composer-error hidden" role="alert"></div>
+      <div id="composer-error" class="composer-error hidden" role="alert" aria-live="polite"></div>
 
       <div class="task-list-wrapper">
         <ul id="task-list" class="task-list"></ul>
@@ -293,7 +295,7 @@
     <div id="timer-popup" class="timer-popup">
       <!-- TRẠNG THÁI 1: SETUP -->
       <div id="timer-setup-view" class="timer-setup-view">
-        <button type="button" id="timer-close-setup" class="timer-top-close" title="Đóng">×</button>
+        <button type="button" id="timer-close-setup" class="timer-top-close" title="Đóng (Phím Esc)">×</button>
 
         <div class="timer-setup-container">
           <div class="timer-popup-head">
@@ -376,6 +378,6 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js" defer></script>
 </body>
 </html>
