@@ -46,24 +46,25 @@ body {
   display: flex;
   height: 100vh;
   width: 100%;
+  overflow: hidden;
 }
 
 /* --- CỘT TRÁI: DAILY --- */
 .sidebar {
-  width: clamp(230px, 26vw, 310px);
+  width: clamp(210px, 24vw, 290px);
   min-width: 0;
   flex-shrink: 0;
   background: var(--sidebar-bg);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  padding: 20px 16px;
+  padding: 18px 14px;
   overflow: hidden;
 }
 
 .brand {
-  padding-bottom: 16px;
-  margin-bottom: 16px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -96,6 +97,7 @@ body {
   line-height: 1.45;
   color: var(--text);
   overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .yesterday-banner strong {
@@ -163,6 +165,7 @@ body {
 .daily-list {
   list-style: none;
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   display: flex;
@@ -248,7 +251,7 @@ body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 20px clamp(16px, 2.5vw, 26px);
+  padding: 18px clamp(14px, 2.2vw, 24px);
   overflow: hidden;
   min-width: 0;
 }
@@ -257,14 +260,16 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
   gap: 12px;
+  flex-shrink: 0;
 }
 
 .main-title-group {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .main-title-group h2 {
@@ -288,6 +293,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 /* Nút & Panel Bảng phím tắt */
@@ -411,6 +417,7 @@ kbd {
   border-radius: 10px;
   padding: 8px;
   margin-bottom: 14px;
+  flex-shrink: 0;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -480,8 +487,8 @@ kbd {
 
 /* Ô nhập Nhóm việc làm / Nhóm sự kiện (tùy chọn) */
 .item-group-input {
-  flex: 0 1 185px;
-  min-width: 140px;
+  flex: 0 1 200px;
+  min-width: 165px;
   background: var(--input-bg);
   border: 1px solid var(--border);
   border-radius: 7px;
@@ -851,6 +858,7 @@ input.date-4 {
   padding: 6px 11px;
   margin-top: -6px;
   margin-bottom: 12px;
+  flex-shrink: 0;
 }
 
 /* Inputs & Buttons */
@@ -935,6 +943,7 @@ button:focus-visible {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   padding-right: 4px;
 }
 
@@ -964,7 +973,7 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex: 1 1 180px;
+  flex: 1 1 160px;
   min-width: 0;
 }
 
@@ -1081,10 +1090,11 @@ button:focus-visible {
   flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 8px;
+  padding: 9px 8px;
   border-bottom: 1px solid var(--border-subtle);
   border-radius: 6px;
-  gap: 8px 12px;
+  gap: 8px 10px;
+  min-width: 0;
   transition: background 0.12s ease, opacity 0.28s ease, transform 0.28s ease;
 }
 
@@ -1278,18 +1288,14 @@ button:focus-visible {
 .item-left {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
-  flex: 1;
+  gap: 8px;
+  flex: 1 1 180px;
   min-width: 0;
 }
 
 .daily-item .item-left {
   align-items: center;
-}
-
-.task-item .item-left {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .event-icon {
@@ -1356,10 +1362,8 @@ button:focus-visible {
 }
 
 .title-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: block;
+  width: 100%;
   min-width: 0;
 }
 
@@ -1367,6 +1371,7 @@ button:focus-visible {
   font-size: 0.88rem;
   color: var(--text);
   min-width: 0;
+  max-width: 100%;
   overflow-wrap: anywhere;
   word-break: break-word;
   cursor: text;
@@ -1377,11 +1382,13 @@ button:focus-visible {
 }
 
 .chevron-hint {
+  display: inline-block;
+  margin-left: 5px;
   font-size: 0.72rem;
   color: var(--muted);
+  vertical-align: middle;
   transition: transform 0.16s ease, color 0.16s ease;
   user-select: none;
-  flex-shrink: 0;
 }
 
 .task-item.expanded .chevron-hint {
@@ -1425,20 +1432,14 @@ button:focus-visible {
   color: var(--text);
 }
 
-/* Cụm cột cố định bên phải: Sự kiện (Thời hạn | Nhóm | [trống]) & Việc làm (Thời hạn | Nhóm | Ưu tiên) */
+/* Cụm cột bên phải: Sự kiện (Thời hạn | Nhóm | Nút) & Việc làm (Thời hạn | Nhóm | Ưu tiên | Nút) */
 .task-tags {
   display: flex;
   align-items: center;
   flex-wrap: nowrap;
-  gap: 8px;
+  gap: 6px;
   flex-shrink: 0;
   margin-left: auto;
-}
-
-.task-hover-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .tag-col {
@@ -1449,11 +1450,11 @@ button:focus-visible {
 }
 
 .col-countdown {
-  width: 132px;
+  width: 124px;
 }
 
 .col-group {
-  width: 86px;
+  width: 82px;
   justify-content: center;
 }
 
@@ -1466,14 +1467,14 @@ button:focus-visible {
 }
 
 .col-priority {
-  width: 86px;
+  width: 80px;
 }
 
-/* Nhãn mức độ ưu tiên — Linear Neon Glass (Phương án 1) */
+/* Nhãn mức độ ưu tiên — Linear Neon Glass */
 .badge {
   font-size: 0.72rem;
-  padding: 2px 9px;
-  min-width: 82px;
+  padding: 2px 8px;
+  min-width: 78px;
   border-radius: 6px;
   font-weight: 500;
   border: 1px solid transparent;
@@ -1517,7 +1518,7 @@ button:focus-visible {
 /* Nhãn đếm ngược ngày thi / hạn chót */
 .badge-countdown {
   min-width: auto;
-  padding: 2px 9px;
+  padding: 2px 8px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: default;
@@ -1570,55 +1571,55 @@ button:focus-visible {
   border-color: rgba(139, 148, 158, 0.26);
 }
 
-/* Cụm nút cuối dòng (✎ | [✓] | ×) */
+/* Cụm nút cuối dòng (⇄ | ✎ | [✓] | ×) */
 .row-end-actions {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
-  min-width: 82px;
+  gap: 3px;
+  min-width: 72px;
   flex-shrink: 0;
 }
 
+.task-item.is-event .row-end-actions {
+  min-width: 96px;
+}
+
 /* Các nút hành động khi rê chuột vào từng hàng */
-.convert-event-btn,
-.convert-task-btn,
+.convert-type-btn,
 .complete-event-btn,
 .edit-item-btn {
   background: none;
   border: 1px solid var(--border);
   color: var(--muted);
   font-family: inherit;
-  font-size: 0.7rem;
-  padding: 2px 7px;
+  font-size: 0.75rem;
+  line-height: 1;
+  padding: 3px 5px;
   border-radius: 5px;
   cursor: pointer;
   opacity: 0;
   white-space: nowrap;
+  flex-shrink: 0;
   transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
 }
 
-.complete-event-btn,
-.edit-item-btn {
-  font-size: 0.76rem;
-  padding: 2px 6px;
-  flex-shrink: 0;
-}
-
-.task-item:hover .convert-event-btn,
-.task-item:hover .convert-task-btn,
+.task-item:hover .convert-type-btn,
 .task-item:hover .complete-event-btn,
-.task-item:hover .edit-item-btn {
+.task-item:hover .edit-item-btn,
+.task-item:focus-within .convert-type-btn,
+.task-item:focus-within .complete-event-btn,
+.task-item:focus-within .edit-item-btn {
   opacity: 1;
 }
 
-.convert-event-btn:hover {
+.convert-type-btn.to-event:hover {
   border-color: var(--event-accent);
   color: #D2A8FF;
   background: var(--event-bg);
 }
 
-.convert-task-btn:hover {
+.convert-type-btn.to-task:hover {
   border-color: var(--daily-accent);
   color: var(--daily-accent);
   background: rgba(88, 166, 255, 0.12);
@@ -1651,6 +1652,7 @@ button:focus-visible {
 }
 
 .task-item:hover .delete-btn,
+.task-item:focus-within .delete-btn,
 .daily-item:hover .delete-btn,
 .completed-item:hover .delete-btn {
   opacity: 1;
@@ -2488,41 +2490,154 @@ body.has-mini-timer .toast {
   background: var(--break-accent);
 }
 
-@media (max-width: 900px) {
-  body {
-    height: auto;
-    overflow: auto;
-  }
-
-  .app-layout {
-    flex-direction: column;
-    height: auto;
-  }
-
-  .sidebar {
-    width: 100%;
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
-
-  .task-item {
-    flex-wrap: wrap;
-  }
-
-  .row-end-actions {
-    min-width: auto;
-  }
-
-  .task-tags {
-    flex-wrap: wrap;
-  }
-
-  .tag-col {
+/* Màn hình trung bình: giải phóng khoảng trống cột trống để tiêu đề không bị ép */
+@media (max-width: 1024px) {
+  .col-countdown,
+  .col-group,
+  .col-priority {
     width: auto;
   }
 
   .tag-col:empty {
     display: none;
+  }
+}
+
+/* Thu gọn mượt mà khi kéo nhỏ cửa sổ */
+@media (max-width: 860px) {
+  .app-layout {
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .sidebar {
+    width: 100%;
+    max-height: 28vh;
+    flex-shrink: 0;
+    padding: 12px 14px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+
+  .brand .subtitle {
+    margin-top: 0;
+  }
+
+  .main-pane {
+    flex: 1;
+    min-height: 0;
+    padding: 12px 14px;
+    overflow: hidden;
+  }
+
+  .task-item {
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 9px 8px;
+    gap: 6px 8px;
+  }
+
+  .item-left {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .task-tags {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    margin-left: 0;
+    padding-left: 24px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 5px;
+  }
+
+  .tag-col {
+    width: auto;
+    justify-content: flex-start;
+  }
+
+  .tag-col:empty {
+    display: none;
+  }
+
+  .row-end-actions,
+  .task-item.is-event .row-end-actions {
+    width: auto;
+    min-width: auto;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .convert-type-btn,
+  .complete-event-btn,
+  .edit-item-btn,
+  .delete-btn {
+    opacity: 0.85;
+  }
+
+  .convert-type-btn:hover,
+  .complete-event-btn:hover,
+  .edit-item-btn:hover,
+  .delete-btn:hover {
+    opacity: 1;
+  }
+}
+
+/* Cửa sổ cực hẹp (<= 640px / DPI scaling 125%–150%) */
+@media (max-width: 640px) {
+  .main-header {
+    margin-bottom: 10px;
+  }
+
+  .task-composer {
+    gap: 6px;
+    padding: 7px;
+    margin-bottom: 10px;
+  }
+
+  .item-group-input {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .composer-actions {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+
+  .calendar-popover {
+    left: 0;
+    right: auto;
+    width: min(268px, calc(100vw - 44px));
+  }
+
+  .timer-presets {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .toast {
+    right: 12px;
+    left: 12px;
+    bottom: 12px;
+    justify-content: space-between;
+  }
+
+  .mini-timer-dock {
+    right: 12px;
+    bottom: 12px;
   }
 }
 

@@ -390,6 +390,7 @@ let draggedMainItemId = null;
 let draggedMainItemKind = null; // 'event' | 'task'
 let composerMode = 'task'; // 'task' | 'event'
 let editingItemId = null;
+let pendingEditNotice = null; // { id, message }
 const expandedItemIds = new Set();
 
 // Chuyển sự kiện đã diễn ra quá 24 giờ xuống ngăn Sự kiện đã qua
@@ -863,35 +864,51 @@ function validateSegmentedDateTimeOnSubmit(requireDate = false) {
   return { dueValue: dateIso };
 }
 
+// Parse chuỗi ngày / ngày giờ khi dán vào các ô dd/mm/yyyy hh:mm
+function parsePastedDateTimeText(pastedRaw) {
+  const pasted = pastedRaw.trim();
+  const fullMatch = /^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})(?:[\s,T]+(\d{1,2}):(\d{1,2}))?$/.exec(pasted);
+  if (fullMatch) {
+    return {
+      day: fullMatch[1].padStart(2, '0'),
+      month: fullMatch[2].padStart(2, '0'),
+      year: fullMatch[3],
+      hour: fullMatch[4] ? fullMatch[4].padStart(2, '0') : null,
+      minute: fullMatch[5] ? fullMatch[5].padStart(2, '0') : null
+    };
+  }
+  const digitMatch = /^(\d{2})(\d{2})(\d{4})$/.exec(pasted);
+  if (digitMatch) {
+    return {
+      day: digitMatch[1],
+      month: digitMatch[2],
+      year: digitMatch[3],
+      hour: null,
+      minute: null
+    };
+  }
+  return null;
+}
+
 // Xử lý dán chuỗi ngày hoặc ngày giờ (vd: 5/12/2026, 05/12/2026 14:30)
 function handleDatePaste(e) {
-  const pasted = (e.clipboardData || window.clipboardData).getData('text').trim();
-  const fullMatch = /^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})(?:[\s,T]+(\d{1,2}):(\d{1,2}))?$/.exec(pasted);
-  const digitMatch = /^(\d{2})(\d{2})(\d{4})$/.exec(pasted);
+  const parsed = parsePastedDateTimeText(
+    (e.clipboardData || window.clipboardData).getData('text')
+  );
+  if (!parsed) return;
 
-  if (fullMatch) {
-    e.preventDefault();
-    clearComposerError();
-    dateDayInput.value = fullMatch[1].padStart(2, '0');
-    dateMonthInput.value = fullMatch[2].padStart(2, '0');
-    dateYearInput.value = fullMatch[3];
-    if (fullMatch[4] && fullMatch[5]) {
-      dateHourInput.value = fullMatch[4].padStart(2, '0');
-      dateMinuteInput.value = fullMatch[5].padStart(2, '0');
-    }
-    updateTimeOptionalState();
-    if (validateDayNow() && validateMonthNow() && validateHourNow() && validateMinuteNow()) {
-      checkFullDateTimeIfComplete(fullMatch[4] ? dateMinuteInput : dateYearInput);
-    }
-  } else if (digitMatch) {
-    e.preventDefault();
-    clearComposerError();
-    dateDayInput.value = digitMatch[1];
-    dateMonthInput.value = digitMatch[2];
-    dateYearInput.value = digitMatch[3];
-    if (validateDayNow() && validateMonthNow()) {
-      checkFullDateTimeIfComplete(dateYearInput);
-    }
+  e.preventDefault();
+  clearComposerError();
+  dateDayInput.value = parsed.day;
+  dateMonthInput.value = parsed.month;
+  dateYearInput.value = parsed.year;
+  if (parsed.hour && parsed.minute) {
+    dateHourInput.value = parsed.hour;
+    dateMinuteInput.value = parsed.minute;
+  }
+  updateTimeOptionalState();
+  if (validateDayNow() && validateMonthNow() && validateHourNow() && validateMinuteNow()) {
+    checkFullDateTimeIfComplete(parsed.hour ? dateMinuteInput : dateYearInput);
   }
 }
 
@@ -1409,6 +1426,16 @@ function undoLastAction() {
   if (undoStack.length === 0) return;
   const last = undoStack.pop();
 
+  if (last.type === 'deleteDaily') {
+    dailyTasks.splice(Math.min(last.index, dailyTasks.length), 0, { ...last.item });
+    Storage.saveDailyTasks(dailyTasks);
+    syncDailySnapshotAndReminder();
+    renderDaily();
+    if (toastTimer) clearTimeout(toastTimer);
+    undoToast.classList.add('hidden');
+    return;
+  }
+
   if (
     last.type === 'convertToTask' ||
     last.type === 'convertToEvent' ||
@@ -1565,7 +1592,12 @@ function convertTaskToEvent(id) {
 
   const target = tasks[index];
   if (!target.dueDate) {
-    showComposerError('Việc này chưa có ngày để chuyển thành Sự kiện.', dateDayInput);
+    editingItemId = id;
+    pendingEditNotice = {
+      id,
+      message: 'Vui lòng bổ sung ngày dd/mm/yyyy trước khi chuyển sang Sự kiện.'
+    };
+    renderTasks();
     return;
   }
 
@@ -1830,6 +1862,27 @@ function buildInlineRowEditor(task) {
     }
   };
 
+  // Hỗ trợ dán chuỗi ngày/giờ vào các ô chỉnh sửa tại dòng
+  const rowSegments = [dIn, mIn, yIn, hIn, minIn];
+  rowSegments.forEach((seg) => {
+    seg.addEventListener('paste', (e) => {
+      const parsed = parsePastedDateTimeText(
+        (e.clipboardData || window.clipboardData).getData('text')
+      );
+      if (!parsed) return;
+      e.preventDefault();
+      errEl.classList.add('hidden');
+      dIn.value = parsed.day;
+      mIn.value = parsed.month;
+      yIn.value = parsed.year;
+      if (parsed.hour && parsed.minute) {
+        hIn.value = parsed.hour;
+        minIn.value = parsed.minute;
+      }
+      timeBox.classList.toggle('has-value', Boolean(hIn.value || minIn.value));
+    });
+  });
+
   // Tự động nhảy ô nhập số, điều hướng phím tắt & tự thêm số 0 ở đầu
   dIn.addEventListener('input', () => {
     errEl.classList.add('hidden');
@@ -1842,6 +1895,9 @@ function buildInlineRowEditor(task) {
       if (dIn.value.length === 1) dIn.value = dIn.value.padStart(2, '0');
       mIn.focus();
       mIn.select();
+    } else if (e.key === 'ArrowRight' && dIn.selectionStart === dIn.value.length) {
+      e.preventDefault();
+      mIn.focus();
     }
   });
   dIn.addEventListener('blur', () => {
@@ -1862,6 +1918,12 @@ function buildInlineRowEditor(task) {
     } else if (e.key === 'Backspace' && mIn.value === '') {
       e.preventDefault();
       dIn.focus();
+    } else if (e.key === 'ArrowLeft' && mIn.selectionStart === 0) {
+      e.preventDefault();
+      dIn.focus();
+    } else if (e.key === 'ArrowRight' && mIn.selectionStart === mIn.value.length) {
+      e.preventDefault();
+      yIn.focus();
     }
   });
   mIn.addEventListener('blur', () => {
@@ -1880,6 +1942,12 @@ function buildInlineRowEditor(task) {
     } else if (e.key === 'Backspace' && yIn.value === '') {
       e.preventDefault();
       mIn.focus();
+    } else if (e.key === 'ArrowLeft' && yIn.selectionStart === 0) {
+      e.preventDefault();
+      mIn.focus();
+    } else if (e.key === 'ArrowRight' && yIn.selectionStart === yIn.value.length) {
+      e.preventDefault();
+      hIn.focus();
     }
   });
 
@@ -1898,6 +1966,12 @@ function buildInlineRowEditor(task) {
     } else if (e.key === 'Backspace' && hIn.value === '') {
       e.preventDefault();
       yIn.focus();
+    } else if (e.key === 'ArrowLeft' && hIn.selectionStart === 0) {
+      e.preventDefault();
+      yIn.focus();
+    } else if (e.key === 'ArrowRight' && hIn.selectionStart === hIn.value.length) {
+      e.preventDefault();
+      minIn.focus();
     }
   });
   hIn.addEventListener('blur', () => {
@@ -1916,6 +1990,9 @@ function buildInlineRowEditor(task) {
     if (e.key === 'Backspace' && minIn.value === '') {
       e.preventDefault();
       hIn.focus();
+    } else if (e.key === 'ArrowLeft' && minIn.selectionStart === 0) {
+      e.preventDefault();
+      hIn.focus();
     }
   });
   minIn.addEventListener('blur', () => {
@@ -1927,6 +2004,7 @@ function buildInlineRowEditor(task) {
 
   const cancelEdit = () => {
     editingItemId = null;
+    pendingEditNotice = null;
     renderTasks();
   };
 
@@ -2002,9 +2080,21 @@ function buildInlineRowEditor(task) {
     }
 
     const nextGroup = groupInput ? (groupInput.value.trim() || null) : task.group || null;
+    const wasConvertingToEvent =
+      pendingEditNotice && pendingEditNotice.id === task.id && Boolean(nextDueDate);
 
     tasks = tasks.map((item) => {
       if (item.id !== task.id) return item;
+      if (wasConvertingToEvent) {
+        return {
+          ...item,
+          type: 'event',
+          title: newTitle,
+          dueDate: nextDueDate,
+          group: nextGroup,
+          priority: null
+        };
+      }
       return {
         ...item,
         title: newTitle,
@@ -2015,6 +2105,7 @@ function buildInlineRowEditor(task) {
     });
 
     editingItemId = null;
+    pendingEditNotice = null;
     tasks = sortTasks(tasks);
     Storage.saveTasks(tasks);
     if (archiveExpiredEvents()) {
@@ -2037,8 +2128,12 @@ function buildInlineRowEditor(task) {
   });
 
   setTimeout(() => {
-    titleInput.focus();
-    titleInput.select();
+    if (pendingEditNotice && pendingEditNotice.id === task.id) {
+      showRowError(pendingEditNotice.message, dIn);
+    } else {
+      titleInput.focus();
+      titleInput.select();
+    }
   }, 0);
 
   return li;
@@ -2362,7 +2457,7 @@ function renderTasks() {
   }
 }
 
-// Dựng từng dòng Sự kiện (Còn # ngày | Nhóm | [trống] | ✎ | ✓ | ×) hoặc Việc cần làm (Còn # ngày | Nhóm | Ưu tiên | ✎ | ×)
+// Dựng từng dòng Sự kiện (Thời hạn | Nhóm | ⇄ | ✎ | ✓ | ×) và Việc cần làm (Thời hạn | Nhóm | Ưu tiên | ⇄ | ✎ | ×)
 function buildTaskOrEventRow(task) {
   if (editingItemId === task.id) {
     return buildInlineRowEditor(task);
@@ -2481,7 +2576,7 @@ function buildTaskOrEventRow(task) {
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.checked = false;
-    checkbox.onchange = () => completeAndArchiveTask(task.id, li);
+    checkbox.onchange = () => completeAndArchiveTask(task.id, li, checkbox);
     left.appendChild(checkbox);
   }
 
@@ -2530,36 +2625,6 @@ function buildTaskOrEventRow(task) {
   const tags = document.createElement('div');
   tags.className = 'task-tags';
 
-  // Nhóm nút thao tác chuyển đổi khi rê chuột (nằm bên trái các cột)
-  const hoverActions = document.createElement('div');
-  hoverActions.className = 'task-hover-actions';
-
-  if (isEvent) {
-    const toTaskBtn = document.createElement('button');
-    toTaskBtn.type = 'button';
-    toTaskBtn.className = 'convert-task-btn';
-    toTaskBtn.textContent = '⇄ Việc làm';
-    toTaskBtn.title = 'Chuyển sự kiện này thành Việc cần làm';
-    toTaskBtn.onclick = (e) => {
-      e.stopPropagation();
-      convertEventToTask(task.id);
-    };
-    hoverActions.appendChild(toTaskBtn);
-  } else if (task.dueDate) {
-    const convertBtn = document.createElement('button');
-    convertBtn.type = 'button';
-    convertBtn.className = 'convert-event-btn';
-    convertBtn.textContent = '⇄ Sự kiện';
-    convertBtn.title = 'Chuyển mục này thành Sự kiện';
-    convertBtn.onclick = (e) => {
-      e.stopPropagation();
-      convertTaskToEvent(task.id);
-    };
-    hoverActions.appendChild(convertBtn);
-  }
-
-  tags.appendChild(hoverActions);
-
   // Cột 1: Thời hạn / Đếm ngược (Còn # ngày)
   const countdownCol = document.createElement('div');
   countdownCol.className = 'tag-col col-countdown';
@@ -2598,10 +2663,10 @@ function buildTaskOrEventRow(task) {
   }
   tags.appendChild(groupCol);
 
-  // Cột 3: Mức độ ưu tiên (Sự kiện để trống để giữ thẳng trục cột với Việc cần làm)
-  const priorityCol = document.createElement('div');
-  priorityCol.className = 'tag-col col-priority';
+  // Cột 3: Mức độ ưu tiên (chỉ dựng cho Việc cần làm để Sự kiện không bị khoảng trống thừa)
   if (!isEvent) {
+    const priorityCol = document.createElement('div');
+    priorityCol.className = 'tag-col col-priority';
     const pBadge = document.createElement('button');
     pBadge.type = 'button';
     pBadge.className = `badge badge-${task.priority} badge-priority-btn`;
@@ -2612,12 +2677,33 @@ function buildTaskOrEventRow(task) {
       cycleTaskPriority(task.id);
     };
     priorityCol.appendChild(pBadge);
+    tags.appendChild(priorityCol);
   }
-  tags.appendChild(priorityCol);
 
-  // Cụm nút cuối dòng: ✎ | [✓ (nếu là Sự kiện)] | ×
+  // Cụm nút cuối dòng: ⇄ | ✎ | [✓ (nếu là Sự kiện)] | ×
   const rowEndActions = document.createElement('div');
   rowEndActions.className = 'row-end-actions';
+
+  const convertTypeBtn = document.createElement('button');
+  convertTypeBtn.type = 'button';
+  convertTypeBtn.className = `convert-type-btn ${isEvent ? 'to-task' : 'to-event'}`;
+  convertTypeBtn.textContent = '⇄';
+  convertTypeBtn.title = isEvent
+    ? 'Chuyển sự kiện này thành Việc cần làm'
+    : 'Chuyển việc này thành Sự kiện';
+  convertTypeBtn.setAttribute(
+    'aria-label',
+    isEvent ? 'Chuyển thành Việc cần làm' : 'Chuyển thành Sự kiện'
+  );
+  convertTypeBtn.onclick = (e) => {
+    e.stopPropagation();
+    if (isEvent) {
+      convertEventToTask(task.id);
+    } else {
+      convertTaskToEvent(task.id);
+    }
+  };
+  rowEndActions.appendChild(convertTypeBtn);
 
   const editBtn = document.createElement('button');
   editBtn.type = 'button';
@@ -2629,6 +2715,7 @@ function buildTaskOrEventRow(task) {
   editBtn.onclick = (e) => {
     e.stopPropagation();
     editingItemId = task.id;
+    pendingEditNotice = null;
     renderTasks();
   };
 
@@ -2643,7 +2730,7 @@ function buildTaskOrEventRow(task) {
     doneEventBtn.setAttribute('aria-label', 'Đánh dấu sự kiện đã xong');
     doneEventBtn.onclick = (e) => {
       e.stopPropagation();
-      completeEventNow(task.id, li);
+      completeEventNow(task.id, li, doneEventBtn);
     };
     rowEndActions.appendChild(doneEventBtn);
   }
@@ -2776,6 +2863,13 @@ function renderArchivePanels() {
         actions.appendChild(dateTag);
       }
 
+      const restoreBtn = document.createElement('button');
+      restoreBtn.type = 'button';
+      restoreBtn.className = 'restore-btn';
+      restoreBtn.textContent = 'Khôi phục';
+      restoreBtn.title = 'Đưa lại vào danh sách Sự kiện sắp tới';
+      restoreBtn.onclick = () => restorePastEvent(ev.id);
+
       const permDelBtn = document.createElement('button');
       permDelBtn.type = 'button';
       permDelBtn.className = 'delete-btn';
@@ -2783,7 +2877,7 @@ function renderArchivePanels() {
       permDelBtn.title = 'Xóa vĩnh viễn';
       permDelBtn.onclick = () => permanentlyDeletePastEvent(ev.id);
 
-      actions.appendChild(permDelBtn);
+      actions.append(restoreBtn, permDelBtn);
       li.append(left, actions);
       pastEventsList.appendChild(li);
     });
@@ -2843,10 +2937,16 @@ function toggleDailyTask(id) {
 }
 
 function deleteDailyTask(id) {
-  dailyTasks = dailyTasks.filter((item) => item.id !== id);
+  const index = dailyTasks.findIndex((item) => item.id === id);
+  if (index === -1) return;
+
+  const [removed] = dailyTasks.splice(index, 1);
+  undoStack.push({ type: 'deleteDaily', item: removed, index });
+
   Storage.saveDailyTasks(dailyTasks);
   syncDailySnapshotAndReminder();
   renderDaily();
+  showUndoToast('Đã xóa việc hằng ngày');
 }
 
 // Thao tác Việc cần làm & Sự kiện
@@ -2874,6 +2974,7 @@ taskForm.onsubmit = (e) => {
 
   clearComposerError();
   editingItemId = null;
+  pendingEditNotice = null;
 
   const groupVal = itemGroupInput ? (itemGroupInput.value.trim() || null) : null;
   const maxEventOrder = tasks
@@ -2918,8 +3019,9 @@ function updateTaskTitle(id, newTitle) {
 }
 
 // Tích hoàn thành việc cần làm -> trượt vào ngăn Đã hoàn thành
-function completeAndArchiveTask(id, listItemEl) {
+function completeAndArchiveTask(id, listItemEl, checkboxEl) {
   if (listItemEl.classList.contains('completing')) return;
+  if (checkboxEl) checkboxEl.disabled = true;
   listItemEl.classList.add('completing');
   setTimeout(() => {
     const index = tasks.findIndex((t) => t.id === id);
@@ -2927,7 +3029,10 @@ function completeAndArchiveTask(id, listItemEl) {
 
     const [completed] = tasks.splice(index, 1);
     expandedItemIds.delete(id);
-    if (editingItemId === id) editingItemId = null;
+    if (editingItemId === id) {
+      editingItemId = null;
+      pendingEditNotice = null;
+    }
 
     const archivedItem = {
       ...completed,
@@ -2946,8 +3051,9 @@ function completeAndArchiveTask(id, listItemEl) {
 }
 
 // Bấm ✓ trên sự kiện -> chuyển ngay vào ngăn Sự kiện đã qua
-function completeEventNow(id, listItemEl) {
+function completeEventNow(id, listItemEl, triggerBtn) {
   if (listItemEl.classList.contains('completing')) return;
+  if (triggerBtn) triggerBtn.disabled = true;
   listItemEl.classList.add('completing');
   setTimeout(() => {
     const index = tasks.findIndex((t) => t.id === id);
@@ -2955,7 +3061,10 @@ function completeEventNow(id, listItemEl) {
 
     const [finishedEvent] = tasks.splice(index, 1);
     expandedItemIds.delete(id);
-    if (editingItemId === id) editingItemId = null;
+    if (editingItemId === id) {
+      editingItemId = null;
+      pendingEditNotice = null;
+    }
 
     const archivedEvent = {
       ...finishedEvent,
@@ -2980,7 +3089,10 @@ function deleteActiveTask(id) {
 
   const [removed] = tasks.splice(index, 1);
   expandedItemIds.delete(id);
-  if (editingItemId === id) editingItemId = null;
+  if (editingItemId === id) {
+    editingItemId = null;
+    pendingEditNotice = null;
+  }
   undoStack.push({ type: 'delete', task: removed, index });
 
   Storage.saveTasks(tasks);
@@ -3000,6 +3112,23 @@ function restoreCompletedTask(id) {
   tasks = sortTasks(tasks);
 
   Storage.saveCompletedTasks(completedTasks);
+  Storage.saveTasks(tasks);
+  renderArchivePanels();
+  renderTasks();
+}
+
+function restorePastEvent(id) {
+  const index = pastEvents.findIndex((ev) => ev.id === id);
+  if (index === -1) return;
+
+  const [item] = pastEvents.splice(index, 1);
+  const restored = { ...item, type: 'event' };
+  delete restored.archivedAt;
+
+  tasks.unshift(restored);
+  tasks = sortTasks(tasks);
+
+  Storage.savePastEvents(pastEvents);
   Storage.saveTasks(tasks);
   renderArchivePanels();
   renderTasks();
@@ -3608,6 +3737,21 @@ function hasLocalAppData() {
   return false;
 }
 
+function countStoredItems(sourceObj) {
+  if (!sourceObj || typeof sourceObj !== 'object') return 0;
+  const listKeys = ['ff_tasks', 'ff_daily_tasks', 'ff_completed_tasks', 'ff_past_events'];
+  let total = 0;
+  listKeys.forEach((k) => {
+    const raw = sourceObj[k];
+    if (!raw) return;
+    try {
+      const arr = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (Array.isArray(arr)) total += arr.length;
+    } catch (e) {}
+  });
+  return total;
+}
+
 function flushDesktopSyncNow() {
   if (desktopSyncTimer) {
     clearTimeout(desktopSyncTimer);
@@ -3675,8 +3819,23 @@ async function hydrateFromDesktopFile() {
 
   try {
     const saved = await window.pywebview.api.load_data();
+    const localSnapshot = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith('ff_')) {
+        localSnapshot[k] = localStorage.getItem(k);
+      }
+    }
 
-    if (saved && typeof saved === 'object' && Object.keys(saved).length > 0) {
+    const remoteItemCount = countStoredItems(saved);
+    const localItemCount = countStoredItems(localSnapshot);
+
+    if (
+      saved &&
+      typeof saved === 'object' &&
+      Object.keys(saved).length > 0 &&
+      !(remoteItemCount === 0 && localItemCount > 0)
+    ) {
       let hasDiff = false;
       Object.entries(saved).forEach(([k, v]) => {
         if (v !== null && v !== undefined) {
@@ -3715,7 +3874,7 @@ async function hydrateFromDesktopFile() {
 
     enableDesktopStorageHook();
     // Nếu todo_data.json trống nhưng localStorage đã có dữ liệu, ghi đồng bộ ngay lần đầu
-    if ((!saved || Object.keys(saved).length === 0) && hasLocalAppData()) {
+    if ((!saved || Object.keys(saved).length === 0 || (remoteItemCount === 0 && localItemCount > 0)) && hasLocalAppData()) {
       flushDesktopSyncNow();
     }
   } catch (err) {
