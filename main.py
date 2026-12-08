@@ -9,7 +9,6 @@ import webview
 
 DATA_LIST_KEYS = ('ff_tasks', 'ff_daily_tasks', 'ff_completed_tasks', 'ff_past_events')
 
-
 def get_resource_path(filename):
     base_path = getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(base_path, filename)
