@@ -1122,21 +1122,26 @@ button:focus-visible {
   background: rgba(163, 113, 247, 0.1);
 }
 
-/* Nhãn Nhóm gắn trên thẻ (Sự kiện & Việc cần làm) */
+/* Nhãn Nhóm gắn trên thẻ (tự động xuống dòng khi tên nhóm dài) */
 .item-group-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
   font-family: inherit;
   font-size: 0.69rem;
   font-weight: 600;
-  padding: 1px 7px;
-  border-radius: 999px;
+  line-height: 1.25;
+  text-align: center;
+  padding: 2px 8px;
+  border-radius: 10px;
   background: var(--group-bg, rgba(88, 166, 255, 0.14));
   color: var(--group-color, var(--daily-accent));
   border: 1px solid var(--group-border, rgba(88, 166, 255, 0.35));
   cursor: pointer;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   transition: filter 0.14s ease, transform 0.1s ease;
 }
 
@@ -1454,16 +1459,12 @@ button:focus-visible {
 }
 
 .col-group {
-  width: 82px;
+  width: 96px;
   justify-content: center;
 }
 
 .col-group .item-group-pill {
-  display: inline-block;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .col-priority {
@@ -2498,6 +2499,10 @@ body.has-mini-timer .toast {
     width: auto;
   }
 
+  .col-group {
+    max-width: 112px;
+  }
+
   .tag-col:empty {
     display: none;
   }
@@ -2566,6 +2571,10 @@ body.has-mini-timer .toast {
   .tag-col {
     width: auto;
     justify-content: flex-start;
+  }
+
+  .col-group {
+    max-width: 150px;
   }
 
   .tag-col:empty {
