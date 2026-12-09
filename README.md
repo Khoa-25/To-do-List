@@ -1,13 +1,14 @@
-# To-do List (v4.1.0)
+# To-do List (v4.2.0)
 
 Ứng dụng quản lý công việc cá nhân và bộ đếm thời gian tập trung chạy trực tiếp trên trình duyệt hoặc đóng gói thành ứng dụng desktop độc lập qua `pywebview` với hệ thống lưu trữ offline và sao lưu tự động.
 
 ## Tính năng chính
 
-### 1. Việc hằng ngày (Cột trái)
-- **Tự động làm mới mỗi ngày:** Reset trạng thái hoàn thành sang ngày mới.
-- **Nhắc nhở hôm qua:** Hiển thị thông báo đầu ngày nếu hôm qua còn việc hằng ngày chưa hoàn thành.
-- **Kéo thả sắp xếp:** Thay đổi thứ tự ưu tiên bằng tay nắm kéo thả (`⋮⋮`).
+### 1. Lịch định kỳ — Hằng ngày / Hằng tuần / Hằng tháng / Tất cả (Cột trái)
+- **Mở rộng lịch lặp lại (Hằng ngày / Hằng tuần / Hằng tháng):** Thay vì chỉ có việc hằng ngày như v4.1.0, bổ sung thêm việc **Hằng tuần** (`T2`–`CN`) và **Hằng tháng** (`1`–`31`) với bộ chọn thứ và ngày trong tháng linh hoạt, kèm nút **Bỏ chọn tất cả** để làm mới nhanh lựa chọn ngày.
+- **Tab `Tất cả` chỉ xem tổng hợp:** Hiển thị gộp danh sách việc định kỳ theo từng nhóm tần suất để theo dõi nhanh, không lặp lại khung nhập liệu.
+- **Tự động làm mới mỗi ngày & Nhắc nhở hôm qua:** Reset trạng thái hoàn thành sang ngày mới và hiển thị nhắc nhở đầu ngày nếu hôm qua còn việc định kỳ chưa hoàn thành.
+- **Kéo thả sắp xếp:** Thay đổi thứ tự các mục định kỳ bằng tay nắm kéo thả (`⋮⋮`).
 
 ### 2. Việc cần làm & Sự kiện (Cột phải)
 - **Phân loại Việc làm / Sự kiện & Chuyển đổi hai chiều (`⇄`):**
@@ -35,7 +36,7 @@
 
 | Phím | Chức năng |
 | :--- | :--- |
-| `D` | Focus ô thêm **Việc hằng ngày** |
+| `D` | Focus ô thêm **Việc định kỳ** (tự chuyển về tab **Hằng ngày** nếu đang ở tab **Tất cả**) |
 | `N` | Chuyển sang chế độ **Việc làm** và focus ô nhập |
 | `E` | Chuyển sang chế độ **Sự kiện** và focus ô nhập |
 | `Ctrl + Z` | Hoàn tác thao tác hoàn thành, chuyển đổi, đổi ưu tiên hoặc xóa gần nhất |
