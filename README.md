@@ -1,4 +1,4 @@
-# To-do List (v4.0)
+# To-do List (v4.1.0)
 
 Ứng dụng quản lý công việc cá nhân và bộ đếm thời gian tập trung chạy trực tiếp trên trình duyệt hoặc đóng gói thành ứng dụng desktop độc lập qua `pywebview` với hệ thống lưu trữ offline và sao lưu tự động.
 
@@ -15,9 +15,9 @@
   - **Việc làm:** Phân mức ưu tiên (**Cao**, **Trung bình**, **Thấp**), có thể kèm hạn chót hoặc để trống, và hỗ trợ chuyển nhanh thành Sự kiện qua biểu tượng `⇄`.
   - Khi chuyển đổi qua lại giữa *Việc làm* và *Sự kiện*, mục được đưa về trạng thái chưa phân nhóm để giữ hai hệ thống nhóm độc lập (bấm `Ctrl + Z` để hoàn tác về nguyên trạng).
   - Tự động hiển thị đường phân tách rõ ràng giữa *Sự kiện sắp tới* và *Danh sách việc cần làm* khi có cả hai nhóm.
-- **Gắn nhóm & Lọc nhanh theo nhóm:** Hỗ trợ gắn nhóm tùy chọn (môn học, dự án, chủ đề) với danh sách gợi ý tách biệt cho *Việc làm* và *Sự kiện*, tự động phân màu nhận diện và hiển thị thanh chip lọc nhanh (`Tất cả` hoặc từng nhóm) ngay đầu danh sách.
+- **Gắn nhóm, lọc nhanh & kéo thả sắp xếp tab nhóm:** Hỗ trợ gắn nhóm tùy chọn (môn học, dự án, chủ đề) với danh sách gợi ý tách biệt cho *Việc làm* và *Sự kiện*, tự động phân màu nhận diện và hiển thị thanh chip lọc nhanh (`Tất cả` hoặc từng nhóm) ngay đầu danh sách. Cho phép kéo thả ngang trực tiếp các tab nhóm để đổi vị trí hiển thị và tự động lưu lại thứ tự.
 - **Chế độ sắp xếp & Kéo thả linh hoạt:** Chuyển đổi nhanh chế độ sắp xếp ngay trên tiêu đề từng khu vực (*Sự kiện sắp tới*: **Theo hạn** / **Tự sắp xếp**; *Danh sách việc cần làm*: **Theo ưu tiên** / **Theo hạn gần nhất** / **Tự sắp xếp**) và hỗ trợ kéo thả (`⋮⋮`) để sắp xếp thủ công toàn bộ mục.
-- **Chỉnh sửa trực tiếp tại dòng (`✎`) & Đổi nhanh ưu tiên:** Bấm nút `✎` ở cụm thao tác cuối dòng để sửa lại tên, nhóm, ngày giờ hoặc mức độ ưu tiên ngay tại chỗ (nhấp đúp chuột để sửa nhanh tên), hoặc bấm trực tiếp vào nhãn ưu tiên để xoay vòng mức độ ưu tiên.
+- **Chỉnh sửa trực tiếp tại dòng (`✎`) & Đổi nhanh ưu tiên:** Bấm nút `✎` ở cụm thao tác cuối dòng để sửa lại tên, nhóm, ngày giờ hoặc mức độ ưu tiên ngay tại chỗ (nhấp đúp chuột để sửa nhanh tên), hoặc bấm trực tiếp vào nhãn ưu tiên để xoay vòng mức độ ưu tiên tại chỗ mà không làm nhảy thứ tự dòng.
 - **Nhập ngày giờ & Lịch Dark Mode:** Hỗ trợ nhập nhanh theo từng ô `dd/mm/yyyy` + `hh:mm` (tùy chọn), dán chuỗi ngày giờ, hoặc chọn trực tiếp từ bảng lịch mini.
 - **Đếm ngược 5 cấp độ:** Tự động đổi màu theo độ gấp (`> 7 ngày` → `4–7 ngày` → `≤ 3 ngày` → `≤ 36 giờ` → `Quá hạn / Đã diễn ra`). Bấm vào từng mục để xem ngày giờ chi tiết.
 - **Lưu trữ 30 ngày & Hoàn tác:** Mục đã hoàn thành và sự kiện đã qua được giữ lại 30 ngày trước khi tự xóa vĩnh viễn. Hỗ trợ hoàn tác nhanh (`Ctrl + Z`) khi vừa tích xong, chuyển đổi loại mục, đổi ưu tiên hoặc xóa nhầm.
@@ -48,9 +48,8 @@
 ```text
 ├── index.html          # Giao diện chính, bộ lọc nhóm, bảng phím tắt và popup Timer
 ├── style.css           # Giao diện Dark Mode, bố cục Responsive, khung sửa tại dòng và Mini-Timer
-├── app.js              # Xử lý dữ liệu, đồng bộ file desktop, nhóm độc lập, lịch và đếm ngược
+├── app.js              # Xử lý dữ liệu, đồng bộ file desktop, kéo thả nhóm độc lập, lịch và đếm ngược
 ├── main.py             # Trình khởi chạy pywebview, quản lý JSON cục bộ và GitHub Backup
 ├── To-do_List_Data/    # Thư mục lưu dữ liệu todo_data.json, backups/ và backup_config.json
 ├── app.ico             # Biểu tượng ứng dụng Windows đa kích thước
 └── README.md           # Tài liệu hướng dẫn
-```
