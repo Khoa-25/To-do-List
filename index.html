@@ -8,32 +8,86 @@
 </head>
 <body>
   <div class="app-layout">
-    <!-- Cột trái: Việc hằng ngày (Daily) -->
+    <!-- Cột trái: Việc lặp định kì (Hằng ngày / Hằng tuần / Hằng tháng) -->
     <aside class="sidebar">
       <div class="brand">
-        <h1>To-do List</h1>
-        <p class="subtitle">v4.1.0</p>
+        <div class="brand-title-group">
+          <h1>To-do List</h1>
+          <p class="subtitle">v4.1.0</p>
+        </div>
+        <span class="today-pill" id="sidebar-day-pill"></span>
       </div>
 
       <!-- Thẻ nhắc nhở việc hằng ngày hôm qua chưa làm xong -->
       <div id="yesterday-reminder" class="yesterday-banner hidden" role="status"></div>
 
-      <div class="sidebar-toolbar">
-        <div class="daily-heading">
-          <h2>Hằng ngày</h2>
-        </div>
-        <span id="daily-progress" class="daily-counter">0/0</span>
+      <!-- Chuyển 4 góc nhìn: Hằng ngày | Hằng tuần | Hằng tháng | Tất cả -->
+      <div class="view-switcher" role="tablist" aria-label="Chế độ xem lịch định kì">
+        <button type="button" class="view-tab-btn active" data-view="daily" role="tab" aria-selected="true">
+          <span>Hằng ngày</span>
+          <span class="tab-count" id="count-daily">0/0</span>
+        </button>
+        <button type="button" class="view-tab-btn" data-view="weekly" role="tab" aria-selected="false">
+          <span>Hằng tuần</span>
+          <span class="tab-count" id="count-weekly">0</span>
+        </button>
+        <button type="button" class="view-tab-btn" data-view="monthly" role="tab" aria-selected="false">
+          <span>Hằng tháng</span>
+          <span class="tab-count" id="count-monthly">0</span>
+        </button>
+        <button type="button" class="view-tab-btn" data-view="all" role="tab" aria-selected="false">
+          <span>Tất cả</span>
+          <span class="tab-count" id="count-all">0</span>
+        </button>
       </div>
 
-      <form id="daily-form" class="daily-composer">
-        <input
-          type="text"
-          id="daily-title"
-          aria-label="Thêm việc lặp mỗi ngày"
-          placeholder="Thêm việc lặp mỗi ngày..."
-          required
-        />
-        <button type="submit" class="btn btn-ghost" title="Thêm việc hằng ngày (Phím D)">+</button>
+      <!-- Form thêm việc lặp định kì -->
+      <form id="daily-form" class="daily-composer recurring-composer" novalidate>
+        <div class="composer-top-row">
+          <input
+            type="text"
+            id="daily-title"
+            aria-label="Thêm việc lặp định kì"
+            placeholder="Thêm việc hằng ngày..."
+            autocomplete="off"
+            required
+          />
+          <button type="submit" class="btn btn-primary btn-add" title="Thêm việc lặp định kì (Phím D)">+</button>
+        </div>
+
+        <!-- Chọn kiểu lặp: chỉ hiện khi ở tab "Tất cả" -->
+        <div id="freq-selector-row" class="freq-mode-row hidden" role="group" aria-label="Tần suất lặp lại">
+          <button type="button" class="freq-pill active" data-freq="daily">Hằng ngày</button>
+          <button type="button" class="freq-pill" data-freq="weekly">Hằng tuần</button>
+          <button type="button" class="freq-pill" data-freq="monthly">Hằng tháng</button>
+        </div>
+
+        <!-- Bộ chọn các thứ trong tuần -->
+        <div id="weekly-picker" class="weekday-picker hidden" role="group" aria-label="Chọn các thứ trong tuần">
+          <button type="button" class="wd-btn" data-wd="T2">T2</button>
+          <button type="button" class="wd-btn" data-wd="T3">T3</button>
+          <button type="button" class="wd-btn" data-wd="T4">T4</button>
+          <button type="button" class="wd-btn" data-wd="T5">T5</button>
+          <button type="button" class="wd-btn" data-wd="T6">T6</button>
+          <button type="button" class="wd-btn" data-wd="T7">T7</button>
+          <button type="button" class="wd-btn" data-wd="CN">CN</button>
+        </div>
+
+        <!-- Bộ chọn ngày trong tháng dạng lưới 1 - 31 -->
+        <div id="monthly-picker" class="monthday-picker hidden" role="group" aria-label="Chọn các ngày trong tháng">
+          <div class="monthday-header">
+            <span id="monthday-summary" class="monthday-summary">Chọn ngày:</span>
+            <div class="monthday-quick-actions">
+              <button type="button" class="md-quick-btn" data-quick="1" title="Chọn/bỏ ngày mùng 1">Ngày 1</button>
+              <button type="button" class="md-quick-btn" data-quick="15" title="Chọn/bỏ ngày 15">Ngày 15</button>
+              <button type="button" class="md-quick-btn clear" data-quick="clear" title="Bỏ chọn tất cả">Xóa</button>
+            </div>
+          </div>
+          <div id="monthday-grid" class="monthday-grid"></div>
+        </div>
+
+        <!-- Thông báo lỗi nhập lịch định kì -->
+        <div id="recurring-error" class="recurring-error hidden" role="alert" aria-live="polite"></div>
       </form>
 
       <ul id="daily-list" class="daily-list"></ul>
@@ -48,6 +102,34 @@
         </div>
 
         <div class="header-right">
+          <!-- Quả chuông thông báo kiểu Facebook -->
+          <div id="notif-popover-wrap" class="notif-popover-wrap">
+            <button
+              type="button"
+              id="notif-trigger-btn"
+              class="notif-trigger-btn"
+              aria-expanded="false"
+              aria-label="Thông báo nhắc việc"
+              title="Thông báo nhắc việc"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+              <span id="notif-badge" class="notif-badge hidden">0</span>
+            </button>
+
+            <div id="notif-popover" class="notif-popover hidden" role="dialog" aria-label="Danh sách thông báo">
+              <div class="notif-popover-head">
+                <span>Thông báo</span>
+                <button type="button" id="mark-all-read-btn" class="notif-mark-read-btn">
+                  Đánh dấu đã đọc
+                </button>
+              </div>
+              <ul id="notif-list" class="notif-list"></ul>
+            </div>
+          </div>
+
           <div class="shortcut-popover-wrap">
             <button
               type="button"
@@ -62,7 +144,7 @@
             <div id="shortcut-popover" class="shortcut-popover hidden" role="dialog" aria-label="Bảng phím tắt">
               <div class="shortcut-popover-head">Phím tắt nhanh</div>
               <ul class="shortcut-list">
-                <li><span>Thêm việc hằng ngày</span><kbd>D</kbd></li>
+                <li><span>Thêm việc lặp định kì</span><kbd>D</kbd></li>
                 <li><span>Thêm việc cần làm</span><kbd>N</kbd></li>
                 <li><span>Thêm sự kiện mới</span><kbd>E</kbd></li>
                 <li><span>Hoàn tác thao tác vừa rồi</span><kbd>Ctrl + Z</kbd></li>

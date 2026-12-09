@@ -49,37 +49,61 @@ body {
   overflow: hidden;
 }
 
-/* --- CỘT TRÁI: DAILY --- */
+/* --- CỘT TRÁI: VIỆC LẶP ĐỊNH KÌ (HẰNG NGÀY / HẰNG TUẦN / HẰNG THÁNG) --- */
 .sidebar {
-  width: clamp(210px, 24vw, 290px);
+  width: clamp(276px, 26.5vw, 326px);
   min-width: 0;
   flex-shrink: 0;
   background: var(--sidebar-bg);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  padding: 18px 14px;
+  padding: 16px 14px;
   overflow: hidden;
 }
 
 .brand {
-  padding-bottom: 14px;
-  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
   border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.brand-title-group {
+  min-width: 0;
 }
 
 .brand h1 {
-  font-size: 1.25rem;
+  font-size: 1.22rem;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text);
+  line-height: 1.2;
 }
 
 .subtitle {
   color: var(--daily-accent);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 500;
   margin-top: 2px;
+}
+
+.today-pill {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: #F2CC60;
+  background: rgba(227, 179, 65, 0.15);
+  border: 1px solid rgba(227, 179, 65, 0.42);
+  box-shadow: 0 0 12px rgba(227, 179, 65, 0.1);
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* Thẻ nhắc nhở việc hôm qua chưa làm xong */
@@ -91,13 +115,14 @@ body {
   background: rgba(210, 153, 34, 0.1);
   border: 1px solid rgba(210, 153, 34, 0.32);
   border-radius: 8px;
-  padding: 9px 10px;
-  margin-bottom: 14px;
-  font-size: 0.78rem;
-  line-height: 1.45;
+  padding: 8px 10px;
+  margin-bottom: 11px;
+  font-size: 0.77rem;
+  line-height: 1.42;
   color: var(--text);
   overflow-wrap: anywhere;
   word-break: break-word;
+  flex-shrink: 0;
 }
 
 .yesterday-banner strong {
@@ -124,44 +149,282 @@ body {
   background: rgba(210, 153, 34, 0.18);
 }
 
-.sidebar-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+/* Thanh chuyển 4 góc nhìn: Hằng ngày | Hằng tuần | Hằng tháng | Tất cả */
+.view-switcher {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 3px;
   margin-bottom: 10px;
+  flex-shrink: 0;
 }
 
-.daily-heading {
+.view-tab-btn {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.69rem;
+  font-weight: 500;
+  line-height: 1.2;
+  padding: 5px 2px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
 }
 
-.daily-heading h2 {
-  font-size: 0.78rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.view-tab-btn:hover {
+  color: var(--text);
+}
+
+.view-tab-btn.active {
+  background: var(--surface);
   color: var(--daily-accent);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
-.daily-counter {
-  font-size: 0.75rem;
+.tab-count {
+  font-size: 0.64rem;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(240, 246, 252, 0.06);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.daily-composer {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 12px;
+.view-tab-btn.active .tab-count {
+  background: rgba(88, 166, 255, 0.16);
+  color: var(--daily-accent);
 }
 
-.daily-composer input[type="text"] {
+/* Form thêm việc lặp định kì */
+.daily-composer.recurring-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px;
+  margin-bottom: 11px;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.daily-composer.recurring-composer:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(47, 129, 247, 0.18);
+}
+
+.composer-top-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.composer-top-row input[type="text"] {
   flex: 1;
+  min-width: 0;
+  padding: 6px 9px;
+  font-size: 0.81rem;
+}
+
+.btn-add {
+  padding: 6px 11px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+/* Hàng chọn tần suất lặp: Hằng ngày | Hằng tuần | Hằng tháng */
+.freq-mode-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.freq-pill {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 4px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.freq-pill:hover {
+  color: var(--text);
+  border-color: var(--border-hover);
+}
+
+.freq-pill.active {
+  background: rgba(88, 166, 255, 0.15);
+  border-color: rgba(88, 166, 255, 0.45);
+  color: var(--daily-accent);
+  font-weight: 600;
+}
+
+/* Bộ chọn các thứ trong tuần (T2 - CN) */
+.weekday-picker {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  animation: fadeSlide 0.14s ease-out;
+}
+
+.wd-btn {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.69rem;
+  font-weight: 600;
+  padding: 5px 0;
+  border-radius: 5px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.12s ease;
+}
+
+.wd-btn:hover {
+  border-color: var(--border-hover);
+  color: var(--text);
+}
+
+.wd-btn.selected {
+  background: rgba(45, 212, 191, 0.18);
+  border-color: rgba(45, 212, 191, 0.55);
+  color: #2DD4BF;
+}
+
+/* Bộ chọn ngày trong tháng dạng lưới 1 - 31 */
+.monthday-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  animation: fadeSlide 0.14s ease-out;
+}
+
+.monthday-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   min-width: 0;
 }
 
+.monthday-summary {
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.monthday-summary strong {
+  color: #D2A8FF;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.monthday-quick-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex-shrink: 0;
+}
+
+.md-quick-btn {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.66rem;
+  font-weight: 500;
+  padding: 2px 5px;
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.12s ease;
+}
+
+.md-quick-btn:hover {
+  border-color: rgba(163, 113, 247, 0.45);
+  color: #D2A8FF;
+  background: rgba(163, 113, 247, 0.1);
+}
+
+.md-quick-btn.clear:hover {
+  border-color: rgba(248, 81, 73, 0.4);
+  color: var(--urgent);
+  background: rgba(248, 81, 73, 0.1);
+}
+
+.monthday-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.md-day-btn {
+  background: var(--input-bg);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 0;
+  border-radius: 5px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.12s ease;
+}
+
+.md-day-btn:hover {
+  border-color: var(--border-hover);
+  color: var(--text);
+}
+
+.md-day-btn.selected {
+  background: rgba(163, 113, 247, 0.2);
+  border-color: rgba(163, 113, 247, 0.55);
+  color: #D2A8FF;
+  font-weight: 600;
+}
+
+/* Thông báo lỗi nhập lịch định kì */
+.recurring-error {
+  font-size: 0.73rem;
+  color: #FF6B8B;
+  background: rgba(255, 107, 139, 0.1);
+  border: 1px solid rgba(255, 107, 139, 0.35);
+  border-radius: 6px;
+  padding: 5px 8px;
+  line-height: 1.35;
+}
+
+/* Danh sách việc lặp định kì */
 .daily-list {
   list-style: none;
   flex: 1;
@@ -170,19 +433,49 @@ body {
   overflow-x: hidden;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
   padding-right: 2px;
+}
+
+.recurring-group-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 4px 3px;
+  margin-top: 4px;
+  font-size: 0.69rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  user-select: none;
+}
+
+.recurring-group-header:first-child {
+  margin-top: 0;
+  padding-top: 2px;
+}
+
+.recurring-group-header .grp-badge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(240, 246, 252, 0.06);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .daily-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: 8px 10px 8px 6px;
+  padding: 8px 9px 8px 6px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
-  gap: 8px;
+  gap: 6px;
   min-width: 0;
   transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
@@ -200,6 +493,88 @@ body {
 .daily-item.done-today .item-title {
   text-decoration: line-through;
   color: var(--muted);
+}
+
+.daily-item.is-not-today {
+  opacity: 0.62;
+  background: rgba(22, 27, 34, 0.55);
+}
+
+.daily-item.is-not-today:hover {
+  opacity: 0.88;
+}
+
+.daily-item.is-not-today .item-left input[type="checkbox"] {
+  display: none;
+}
+
+.not-today-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  margin-top: 6px;
+  margin-left: 3px;
+  margin-right: 3px;
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.item-content {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+.schedule-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.sched-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 5px;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+}
+
+.sched-daily {
+  background: rgba(88, 166, 255, 0.12);
+  color: var(--daily-accent);
+  border: 1px solid rgba(88, 166, 255, 0.28);
+}
+
+.sched-weekly {
+  background: rgba(45, 212, 191, 0.12);
+  color: #2DD4BF;
+  border: 1px solid rgba(45, 212, 191, 0.3);
+}
+
+.sched-monthly {
+  background: rgba(163, 113, 247, 0.13);
+  color: #D2A8FF;
+  border: 1px solid rgba(163, 113, 247, 0.32);
+}
+
+.today-chip {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.64rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 5px;
+  line-height: 1.3;
+  background: rgba(65, 224, 155, 0.14);
+  color: var(--break-accent);
+  border: 1px solid rgba(65, 224, 155, 0.35);
 }
 
 /* Tay nắm kéo thả sắp xếp */
@@ -294,6 +669,244 @@ body {
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+}
+
+/* --- QUẢ CHUÔNG THÔNG BÁO KIỂU FACEBOOK --- */
+.notif-popover-wrap {
+  position: relative;
+}
+
+.notif-trigger-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 30px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  border-radius: 7px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.notif-trigger-btn:hover,
+.notif-trigger-btn.active {
+  border-color: var(--border-hover);
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.notif-trigger-btn.has-unread {
+  color: var(--text);
+}
+
+.notif-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #F85149;
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--bg);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 6px rgba(248, 81, 73, 0.45);
+}
+
+.notif-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 330px;
+  max-height: 420px;
+  display: flex;
+  flex-direction: column;
+  background: var(--sidebar-bg);
+  border: 1px solid var(--border-hover);
+  border-radius: 11px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72);
+  z-index: 158;
+  overflow: hidden;
+  animation: fadeSlide 0.14s ease-out;
+}
+
+.notif-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+
+.notif-popover-head > span {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.notif-mark-read-btn {
+  background: none;
+  border: none;
+  color: var(--daily-accent);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 500;
+  padding: 3px 6px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.14s ease, opacity 0.14s ease;
+}
+
+.notif-mark-read-btn:hover:not(:disabled) {
+  background: rgba(88, 166, 255, 0.12);
+}
+
+.notif-mark-read-btn:disabled {
+  color: var(--muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+.notif-list {
+  list-style: none;
+  overflow-y: auto;
+  max-height: 360px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.notif-item:hover {
+  background: var(--surface-hover);
+}
+
+.notif-item.unread {
+  background: rgba(88, 166, 255, 0.08);
+  border-color: rgba(88, 166, 255, 0.2);
+}
+
+.notif-item.unread:hover {
+  background: rgba(88, 166, 255, 0.13);
+}
+
+.notif-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
+  background: transparent;
+}
+
+.notif-item.unread .notif-indicator {
+  background: var(--daily-accent);
+  box-shadow: 0 0 6px rgba(88, 166, 255, 0.65);
+}
+
+.notif-item.unread.level-urgent .notif-indicator {
+  background: #FF757F;
+  box-shadow: 0 0 6px rgba(255, 117, 127, 0.7);
+}
+
+.notif-item.unread.level-warning .notif-indicator {
+  background: #E3B341;
+  box-shadow: 0 0 6px rgba(227, 179, 65, 0.65);
+}
+
+.notif-item.unread.level-recurring .notif-indicator {
+  background: #2DD4BF;
+  box-shadow: 0 0 6px rgba(45, 212, 191, 0.65);
+}
+
+.notif-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.notif-title {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.notif-item.unread .notif-title {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.notif-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.71rem;
+  color: var(--muted);
+}
+
+.notif-tag {
+  font-size: 0.66rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  line-height: 1.3;
+}
+
+.notif-tag.urgent {
+  background: rgba(255, 117, 127, 0.16);
+  color: #FF757F;
+}
+
+.notif-tag.warning {
+  background: rgba(227, 179, 65, 0.15);
+  color: #E3B341;
+}
+
+.notif-tag.recurring {
+  background: rgba(45, 212, 191, 0.14);
+  color: #2DD4BF;
+}
+
+.notif-tag.event {
+  background: var(--event-bg);
+  color: #D2A8FF;
+}
+
+.notif-empty {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.79rem;
+  padding: 26px 14px;
 }
 
 /* Nút & Panel Bảng phím tắt */
@@ -1321,7 +1934,7 @@ button:focus-visible {
 }
 
 .daily-item .item-left {
-  align-items: center;
+  align-items: flex-start;
   flex: 1 1 auto;
 }
 
@@ -1348,14 +1961,19 @@ button:focus-visible {
   flex-shrink: 0;
   display: grid;
   place-content: center;
-  transition: background 0.15s ease, border-color 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
 }
 
 .daily-item .item-left input[type="checkbox"] {
-  margin-top: 0;
+  margin-top: 2px;
 }
 
-.item-left input[type="checkbox"]:hover {
+.daily-item .item-left input[type="checkbox"]:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.item-left input[type="checkbox"]:hover:not(:disabled) {
   border-color: var(--daily-accent);
 }
 
@@ -1405,7 +2023,19 @@ button:focus-visible {
 }
 
 .daily-item .item-title {
-  flex: 1;
+  font-size: 0.84rem;
+  line-height: 1.38;
+}
+
+.daily-item .item-title.is-expandable {
+  cursor: pointer;
+}
+
+.daily-item .item-title.is-clamped {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .chevron-hint {
@@ -2540,23 +3170,31 @@ body.has-mini-timer .toast {
 
   .sidebar {
     width: 100%;
-    max-height: 28vh;
+    max-height: 44vh;
     flex-shrink: 0;
     padding: 12px 14px;
     border-right: none;
     border-bottom: 1px solid var(--border);
+    overflow-y: auto;
   }
 
   .brand {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
     padding-bottom: 8px;
     margin-bottom: 8px;
   }
 
+  .brand-title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
   .brand .subtitle {
     margin-top: 0;
+  }
+
+  .daily-list {
+    overflow-y: visible;
   }
 
   .main-pane {
@@ -2630,6 +3268,11 @@ body.has-mini-timer .toast {
 @media (max-width: 640px) {
   .main-header {
     margin-bottom: 10px;
+  }
+
+  .notif-popover {
+    right: -85px;
+    width: min(315px, calc(100vw - 28px));
   }
 
   .task-composer {
