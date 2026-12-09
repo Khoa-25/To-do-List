@@ -53,6 +53,18 @@ const Storage = {
   },
   saveTaskSortMode(mode) {
     localStorage.setItem('ff_task_sort_mode', mode);
+  },
+  getEventGroupOrder() {
+    return JSON.parse(localStorage.getItem('ff_event_group_order') || '[]');
+  },
+  saveEventGroupOrder(order) {
+    localStorage.setItem('ff_event_group_order', JSON.stringify(order));
+  },
+  getTaskGroupOrder() {
+    return JSON.parse(localStorage.getItem('ff_task_group_order') || '[]');
+  },
+  saveTaskGroupOrder(order) {
+    localStorage.setItem('ff_task_group_order', JSON.stringify(order));
   }
 };
 
@@ -104,6 +116,32 @@ let eventSortMode = Storage.getEventSortMode(); // 'deadline' | 'custom'
 let taskSortMode = Storage.getTaskSortMode(); // 'priority' | 'deadline' | 'custom'
 let selectedEventGroup = 'ALL'; // 'ALL' | <tên nhóm sự kiện>
 let selectedTaskGroup = 'ALL'; // 'ALL' | <tên nhóm việc cần làm>
+let eventGroupOrder = Storage.getEventGroupOrder();
+let taskGroupOrder = Storage.getTaskGroupOrder();
+let draggedGroupName = null;
+let draggedGroupKind = null; // 'event' | 'task'
+
+function getOrderedGroupNames(groupNames, groupKind) {
+  const savedOrder = groupKind === 'event' ? eventGroupOrder : taskGroupOrder;
+  const activeSet = new Set(groupNames);
+  const ordered = savedOrder.filter((name) => activeSet.has(name));
+  groupNames.forEach((name) => {
+    if (!ordered.includes(name)) {
+      ordered.push(name);
+    }
+  });
+  return ordered;
+}
+
+function saveGroupOrderByKind(groupKind, orderedNames) {
+  if (groupKind === 'event') {
+    eventGroupOrder = [...orderedNames];
+    Storage.saveEventGroupOrder(eventGroupOrder);
+  } else {
+    taskGroupOrder = [...orderedNames];
+    Storage.saveTaskGroupOrder(taskGroupOrder);
+  }
+}
 
 // Sắp xếp toàn danh sách theo chế độ hiện tại
 function sortTasks(list) {
@@ -1652,7 +1690,7 @@ function convertEventToTask(id) {
   showUndoToast('Đã chuyển sự kiện thành Việc cần làm');
 }
 
-// Đổi nhanh mức độ ưu tiên khi bấm trực tiếp vào nhãn ưu tiên
+// Đổi nhanh mức độ ưu tiên khi bấm trực tiếp vào nhãn ưu tiên (giữ nguyên vị trí hiện tại)
 function cycleTaskPriority(id) {
   const index = tasks.findIndex((t) => t.id === id);
   if (index === -1) return;
@@ -1662,14 +1700,10 @@ function cycleTaskPriority(id) {
 
   const prevSnapshot = { ...target };
   const nextPriority = NEXT_PRIORITY[target.priority] || 'P2';
-  const minManualOrder = tasks
-    .filter((t) => t.type !== 'event' && t.priority === nextPriority)
-    .reduce((min, t) => Math.min(min, t.manualOrder ?? 0), 0);
 
   tasks[index] = {
     ...target,
-    priority: nextPriority,
-    manualOrder: minManualOrder - 1
+    priority: nextPriority
   };
   tasks = sortTasks(tasks);
   Storage.saveTasks(tasks);
@@ -2246,8 +2280,14 @@ function buildEventGroupHeader() {
   return headerLi;
 }
 
-// Tạo thanh chip lọc theo Nhóm (dùng chung cho Sự kiện & Việc cần làm)
-function buildGroupFilterBar(items, currentSelectedGroup, onSelectGroup, allChipAccent) {
+// Tạo thanh chip lọc theo Nhóm (kéo thả ngang để đổi vị trí tab nhóm)
+function buildGroupFilterBar(
+  items,
+  currentSelectedGroup,
+  onSelectGroup,
+  allChipAccent,
+  groupKind = 'task'
+) {
   const groupCounts = new Map();
   items.forEach((item) => {
     const g = item.group && item.group.trim();
@@ -2258,9 +2298,44 @@ function buildGroupFilterBar(items, currentSelectedGroup, onSelectGroup, allChip
 
   if (groupCounts.size === 0) return null;
 
+  const orderedGroups = getOrderedGroupNames(Array.from(groupCounts.keys()), groupKind);
+
   const barLi = document.createElement('li');
   barLi.className = 'group-filter-bar';
 
+  const clearChipDropIndicators = () => {
+    barLi.querySelectorAll('.group-filter-chip').forEach((el) => {
+      el.classList.remove('drag-over-left', 'drag-over-right');
+    });
+  };
+
+  // Cho phép thả tab vào vùng trống bên phải để đưa xuống cuối hàng
+  barLi.ondragover = (e) => {
+    if (!draggedGroupName || draggedGroupKind !== groupKind) return;
+    if (e.target !== barLi) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+    clearChipDropIndicators();
+    const lastChip = barLi.querySelector('.group-filter-chip[draggable="true"]:last-child');
+    if (lastChip && lastChip.dataset.group !== draggedGroupName) {
+      lastChip.classList.add('drag-over-right');
+    }
+  };
+
+  barLi.ondrop = (e) => {
+    if (!draggedGroupName || draggedGroupKind !== groupKind) return;
+    if (e.target !== barLi) return;
+    e.preventDefault();
+    e.stopPropagation();
+    clearChipDropIndicators();
+
+    const nextOrder = orderedGroups.filter((name) => name !== draggedGroupName);
+    nextOrder.push(draggedGroupName);
+    saveGroupOrderByKind(groupKind, nextOrder);
+    renderTasks();
+  };
+
+  // Tab "Tất cả" ghim cố định bên trái
   const allChip = document.createElement('button');
   allChip.type = 'button';
   allChip.className = `group-filter-chip ${currentSelectedGroup === 'ALL' ? 'active' : ''}`;
@@ -2273,13 +2348,17 @@ function buildGroupFilterBar(items, currentSelectedGroup, onSelectGroup, allChip
   allChip.onclick = () => onSelectGroup('ALL');
   barLi.appendChild(allChip);
 
-  groupCounts.forEach((count, groupName) => {
+  orderedGroups.forEach((groupName) => {
+    const count = groupCounts.get(groupName) || 0;
     const palette = getItemGroupColor(groupName);
     const isActive = currentSelectedGroup === groupName;
 
     const chip = document.createElement('button');
     chip.type = 'button';
+    chip.draggable = true;
+    chip.dataset.group = groupName;
     chip.className = `group-filter-chip ${isActive ? 'active' : ''}`;
+    chip.title = 'Bấm để lọc · Kéo ngang để đổi vị trí tab nhóm';
     chip.style.setProperty('--chip-color', palette.color);
     chip.style.setProperty('--chip-bg', palette.bg);
     chip.style.setProperty('--chip-border', palette.border);
@@ -2292,6 +2371,63 @@ function buildGroupFilterBar(items, currentSelectedGroup, onSelectGroup, allChip
 
     chip.append(dot, label);
     chip.onclick = () => onSelectGroup(isActive ? 'ALL' : groupName);
+
+    chip.ondragstart = (e) => {
+      e.stopPropagation();
+      draggedGroupName = groupName;
+      draggedGroupKind = groupKind;
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', groupName);
+      requestAnimationFrame(() => chip.classList.add('dragging'));
+    };
+
+    chip.ondragover = (e) => {
+      if (!draggedGroupName || draggedGroupKind !== groupKind || draggedGroupName === groupName) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      e.dataTransfer.dropEffect = 'move';
+      const rect = chip.getBoundingClientRect();
+      const insertAfter = e.clientX - rect.left > rect.width / 2;
+      clearChipDropIndicators();
+      chip.classList.toggle('drag-over-right', insertAfter);
+      chip.classList.toggle('drag-over-left', !insertAfter);
+    };
+
+    chip.ondragleave = (e) => {
+      if (!chip.contains(e.relatedTarget)) {
+        chip.classList.remove('drag-over-left', 'drag-over-right');
+      }
+    };
+
+    chip.ondrop = (e) => {
+      if (!draggedGroupName || draggedGroupKind !== groupKind || draggedGroupName === groupName) {
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      const insertAfter = chip.classList.contains('drag-over-right');
+      clearChipDropIndicators();
+
+      const nextOrder = orderedGroups.filter((name) => name !== draggedGroupName);
+      let targetIdx = nextOrder.indexOf(groupName);
+      if (targetIdx === -1) return;
+      if (insertAfter) targetIdx += 1;
+
+      nextOrder.splice(targetIdx, 0, draggedGroupName);
+      saveGroupOrderByKind(groupKind, nextOrder);
+      renderTasks();
+    };
+
+    chip.ondragend = () => {
+      draggedGroupName = null;
+      draggedGroupKind = null;
+      document.querySelectorAll('.group-filter-chip').forEach((el) => {
+        el.classList.remove('dragging', 'drag-over-left', 'drag-over-right');
+      });
+    };
+
     barLi.appendChild(chip);
   });
 
@@ -2409,7 +2545,8 @@ function renderTasks() {
         color: '#D2A8FF',
         bg: 'rgba(163, 113, 247, 0.16)',
         border: 'rgba(163, 113, 247, 0.45)'
-      }
+      },
+      'event'
     );
     if (eventFilterBar) {
       taskList.appendChild(eventFilterBar);
@@ -2440,7 +2577,8 @@ function renderTasks() {
         color: '#58A6FF',
         bg: 'rgba(88, 166, 255, 0.16)',
         border: 'rgba(88, 166, 255, 0.45)'
-      }
+      },
+      'task'
     );
     if (taskFilterBar) {
       taskList.appendChild(taskFilterBar);
@@ -3851,6 +3989,8 @@ async function hydrateFromDesktopFile() {
       if (hasDiff) {
         eventSortMode = Storage.getEventSortMode();
         taskSortMode = Storage.getTaskSortMode();
+        eventGroupOrder = Storage.getEventGroupOrder();
+        taskGroupOrder = Storage.getTaskGroupOrder();
         dailyTasks = Storage.getDailyTasks();
         tasks = sortTasks(hydrateOrders(Storage.getTasks().filter((t) => !t.completed)));
         completedTasks = purgeExpiredCompletedTasks(Storage.getCompletedTasks());

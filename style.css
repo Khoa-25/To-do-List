@@ -1040,7 +1040,7 @@ button:focus-visible {
   color: #D2A8FF;
 }
 
-/* Thanh chip lọc Nhóm (dùng chung cho Sự kiện & Việc cần làm) */
+/* Thanh chip lọc Nhóm (kéo thả ngang đổi vị trí tab nhóm) */
 .group-filter-bar {
   display: flex;
   align-items: center;
@@ -1075,6 +1075,28 @@ button:focus-visible {
   border-color: var(--chip-border, rgba(88, 166, 255, 0.42));
   color: var(--chip-color, var(--daily-accent));
   font-weight: 600;
+}
+
+.group-filter-chip[draggable="true"] {
+  cursor: grab;
+  user-select: none;
+}
+
+.group-filter-chip[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.group-filter-chip.dragging {
+  opacity: 0.35;
+  transform: scale(0.96);
+}
+
+.group-filter-chip.drag-over-left {
+  box-shadow: -3px 0 0 0 var(--chip-color, var(--daily-accent));
+}
+
+.group-filter-chip.drag-over-right {
+  box-shadow: 3px 0 0 0 var(--chip-color, var(--daily-accent));
 }
 
 .group-color-dot {
