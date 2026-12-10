@@ -1,14 +1,15 @@
-# To-do List (v4.2.0)
+# To-do List (v4.2.1)
 
 Ứng dụng quản lý công việc cá nhân và bộ đếm thời gian tập trung chạy trực tiếp trên trình duyệt hoặc đóng gói thành ứng dụng desktop độc lập qua `pywebview` với hệ thống lưu trữ offline và sao lưu tự động.
 
 ## Tính năng chính
 
 ### 1. Lịch định kỳ — Hằng ngày / Hằng tuần / Hằng tháng / Tất cả (Cột trái)
-- **Mở rộng lịch lặp lại (Hằng ngày / Hằng tuần / Hằng tháng):** Thay vì chỉ có việc hằng ngày như v4.1.0, bổ sung thêm việc **Hằng tuần** (`T2`–`CN`) và **Hằng tháng** (`1`–`31`) với bộ chọn thứ và ngày trong tháng linh hoạt, kèm nút **Bỏ chọn tất cả** để làm mới nhanh lựa chọn ngày.
-- **Tab `Tất cả` chỉ xem tổng hợp:** Hiển thị gộp danh sách việc định kỳ theo từng nhóm tần suất để theo dõi nhanh, không lặp lại khung nhập liệu.
+- **Mở rộng lịch lặp lại (Hằng ngày / Hằng tuần / Hằng tháng):** Thay vì chỉ có việc hằng ngày như v4.1.0, bổ sung thêm việc **Hằng tuần** (`T2`–`CN`) và **Hằng tháng** (`1`–`31`) với bộ chọn thứ và ngày trong tháng linh hoạt, kèm nút **Bỏ chọn tất cả** để làm mới nhanh lựa chọn ngày. Lịch hằng tháng hiển thị rút gọn theo dạng số (`04, 10, 17`).
+- **Nhận diện trực quan `Hôm nay` & `Ngày mai`:** Đóng khung và tô màu trực tiếp lên từng mốc thứ/ngày trùng **Hôm nay** (xanh lá) và **Ngày mai** (vàng hổ phách), đi kèm dải chú thích màu cố định ngay dưới pill ngày ở đầu cột trái.
+- **Tab `Tất cả` gom nhóm `Hôm nay` lên đầu:** Tự động đưa toàn bộ việc định kỳ cần làm trong **Hôm nay** (kèm bộ đếm tiến độ) lên đầu danh sách, tách biệt với các lịch **Hằng tuần** và **Hằng tháng** của những ngày khác bên dưới; không lặp lại khung nhập liệu.
 - **Tự động làm mới mỗi ngày & Nhắc nhở hôm qua:** Reset trạng thái hoàn thành sang ngày mới và hiển thị nhắc nhở đầu ngày nếu hôm qua còn việc định kỳ chưa hoàn thành.
-- **Kéo thả sắp xếp:** Thay đổi thứ tự các mục định kỳ bằng tay nắm kéo thả (`⋮⋮`).
+- **Kéo thả sắp xếp đồng bộ:** Thay đổi thứ tự các mục định kỳ bằng tay nắm kéo thả (`⋮⋮`) đồng bộ hai chiều giữa các tab con và từng nhóm trong tab `Tất cả`.
 
 ### 2. Việc cần làm & Sự kiện (Cột phải)
 - **Phân loại Việc làm / Sự kiện & Chuyển đổi hai chiều (`⇄`):**
