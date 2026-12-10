@@ -782,6 +782,170 @@ function initRecurringControls() {
 
 initRecurringControls();
 
+function initRecurringLegendAndStyles() {
+  if (!document.getElementById('ff-recurring-highlight-styles')) {
+    const style = document.createElement('style');
+    style.id = 'ff-recurring-highlight-styles';
+    style.textContent = `
+      .sidebar-day-meta-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 5px;
+        flex-shrink: 0;
+      }
+      .recurring-header-legend {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 11px;
+        color: #8B949E;
+        line-height: 1;
+        user-select: none;
+      }
+      .recurring-legend-item {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .recurring-legend-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+      .recurring-legend-dot.today {
+        background: #34D399;
+        box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.22);
+      }
+      .recurring-legend-dot.tomorrow {
+        background: #F59E0B;
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22);
+      }
+      .sched-badge {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 3px;
+      }
+      .schedule-meta .sched-badge.sched-weekly,
+      .schedule-meta .sched-badge.sched-monthly {
+        background: transparent;
+        border: none;
+        padding: 0;
+        border-radius: 0;
+        color: #8B949E;
+        font-weight: 500;
+        font-size: 12px;
+      }
+      .sched-token {
+        display: inline-flex;
+        align-items: center;
+        padding: 1px 6px;
+        border-radius: 5px;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.4;
+      }
+      .sched-token.is-today {
+        background: rgba(52, 211, 153, 0.16);
+        color: #6EE7B7;
+        border: 1px solid rgba(52, 211, 153, 0.45);
+      }
+      .sched-token.is-tomorrow {
+        background: rgba(245, 158, 11, 0.16);
+        color: #FCD34D;
+        border: 1px solid rgba(245, 158, 11, 0.45);
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  if (
+    sidebarDayPillEl &&
+    sidebarDayPillEl.parentNode &&
+    !sidebarDayPillEl.closest('.sidebar-day-meta-wrap')
+  ) {
+    const wrap = document.createElement('div');
+    wrap.className = 'sidebar-day-meta-wrap';
+    sidebarDayPillEl.parentNode.insertBefore(wrap, sidebarDayPillEl);
+    wrap.appendChild(sidebarDayPillEl);
+
+    const legend = document.createElement('div');
+    legend.className = 'recurring-header-legend';
+    legend.setAttribute('aria-label', 'Chú thích màu lịch định kỳ');
+    legend.innerHTML = `
+      <span class="recurring-legend-item">
+        <span class="recurring-legend-dot today"></span>Hôm nay
+      </span>
+      <span class="recurring-legend-item">
+        <span class="recurring-legend-dot tomorrow"></span>Ngày mai
+      </span>
+    `;
+    wrap.appendChild(legend);
+  }
+}
+
+initRecurringLegendAndStyles();
+
+function renderRecurringScheduleBadge(schedBadge, item, now = new Date()) {
+  const freq = item.freq || 'daily';
+  schedBadge.innerHTML = '';
+
+  if (freq === 'daily') {
+    schedBadge.textContent = 'Hằng ngày';
+    return;
+  }
+
+  const todayWd = JS_DAY_TO_WD[now.getDay()];
+  const todayMd = now.getDate();
+
+  const tomorrowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  const tomorrowWd = JS_DAY_TO_WD[tomorrowDate.getDay()];
+  const tomorrowMd = tomorrowDate.getDate();
+
+  const appendToken = (label, status) => {
+    if (!status) {
+      schedBadge.appendChild(document.createTextNode(label));
+      return;
+    }
+    const span = document.createElement('span');
+    span.className = `sched-token ${status === 'today' ? 'is-today' : 'is-tomorrow'}`;
+    span.textContent = label;
+    span.title = status === 'today' ? 'Hôm nay' : 'Ngày mai';
+    schedBadge.appendChild(span);
+  };
+
+  if (freq === 'weekly') {
+    const sorted = [...(item.weekdays || [])].sort(
+      (a, b) => WD_ORDER.indexOf(a) - WD_ORDER.indexOf(b)
+    );
+    if (sorted.length === 0) {
+      schedBadge.textContent = 'Hằng tuần';
+      return;
+    }
+    sorted.forEach((wd, idx) => {
+      if (idx > 0) schedBadge.appendChild(document.createTextNode(', '));
+      const status = wd === todayWd ? 'today' : wd === tomorrowWd ? 'tomorrow' : null;
+      appendToken(wd, status);
+    });
+    return;
+  }
+
+  const days = [...(item.monthDays || [])].sort((a, b) => a - b);
+  if (days.length === 0) {
+    schedBadge.textContent = 'Hằng tháng';
+    return;
+  }
+
+  days.forEach((d, idx) => {
+    if (idx > 0) schedBadge.appendChild(document.createTextNode(', '));
+    const label = String(d).padStart(2, '0');
+    const status = d === todayMd ? 'today' : d === tomorrowMd ? 'tomorrow' : null;
+    appendToken(label, status);
+  });
+}
+
 function setActiveRecurringView(nextView) {
   activeRecurringView = nextView;
   viewTabBtns.forEach((b) => {
@@ -2435,6 +2599,23 @@ function isLongRecurringTitle(titleStr) {
   return titleStr.split(/\s+/).some((word) => word.length > 34);
 }
 
+function canDropRecurringInCurrentView(draggedId, targetItem, now) {
+  if (!draggedId || draggedId === targetItem.id) return false;
+  if (activeRecurringView !== 'all') return true;
+
+  const draggedItem = dailyTasks.find((t) => t.id === draggedId);
+  if (!draggedItem) return false;
+
+  const draggedIsToday = isRecurringScheduledForDate(draggedItem, now);
+  const targetIsToday = isRecurringScheduledForDate(targetItem, now);
+  if (draggedIsToday !== targetIsToday) return false;
+
+  if (!draggedIsToday) {
+    return (draggedItem.freq || 'daily') === (targetItem.freq || 'daily');
+  }
+  return true;
+}
+
 function buildRecurringListItem(item, now, today, todayLabel) {
   const isScheduledToday = isRecurringScheduledForDate(item, now);
   const isDoneToday = item.lastCompletedDate === today;
@@ -2460,8 +2641,8 @@ function buildRecurringListItem(item, now, today, todayLabel) {
   };
 
   li.ondragover = (e) => {
+    if (!canDropRecurringInCurrentView(draggedDailyId, item, now)) return;
     e.preventDefault();
-    if (!draggedDailyId || draggedDailyId === item.id) return;
     const rect = li.getBoundingClientRect();
     const isBelow = e.clientY - rect.top > rect.height / 2;
     li.classList.toggle('drag-over-bottom', isBelow);
@@ -2477,7 +2658,7 @@ function buildRecurringListItem(item, now, today, todayLabel) {
     const insertAfter = li.classList.contains('drag-over-bottom');
     li.classList.remove('drag-over-top', 'drag-over-bottom');
 
-    if (!draggedDailyId || draggedDailyId === item.id) return;
+    if (!canDropRecurringInCurrentView(draggedDailyId, item, now)) return;
 
     const fromIdx = dailyTasks.findIndex((t) => t.id === draggedDailyId);
     if (fromIdx === -1) return;
@@ -2573,15 +2754,8 @@ function buildRecurringListItem(item, now, today, todayLabel) {
   const badgeInfo = formatRecurringScheduleMeta(item);
   const schedBadge = document.createElement('span');
   schedBadge.className = `sched-badge ${badgeInfo.cls}`;
-  schedBadge.textContent = badgeInfo.text;
+  renderRecurringScheduleBadge(schedBadge, item, now);
   meta.appendChild(schedBadge);
-
-  if (isScheduledToday && (freq === 'weekly' || freq === 'monthly')) {
-    const todayChip = document.createElement('span');
-    todayChip.className = 'today-chip';
-    todayChip.textContent = 'Hôm nay';
-    meta.appendChild(todayChip);
-  }
 
   content.append(title, meta);
   left.appendChild(content);
@@ -2641,10 +2815,29 @@ function renderDaily() {
       return;
     }
 
+    const otherWeeklyItems = weeklyItems.filter(
+      (item) => !isRecurringScheduledForDate(item, now)
+    );
+    const otherMonthlyItems = monthlyItems.filter(
+      (item) => !isRecurringScheduledForDate(item, now)
+    );
+
     const groups = [
-      { label: 'Hằng ngày', items: dailyOnlyItems },
-      { label: 'Hằng tuần', items: weeklyItems },
-      { label: 'Hằng tháng', items: monthlyItems }
+      {
+        label: 'Hôm nay',
+        badge: `${doneTodayCount}/${todayItems.length}`,
+        items: todayItems
+      },
+      {
+        label: 'Hằng tuần',
+        badge: String(otherWeeklyItems.length),
+        items: otherWeeklyItems
+      },
+      {
+        label: 'Hằng tháng',
+        badge: String(otherMonthlyItems.length),
+        items: otherMonthlyItems
+      }
     ];
 
     groups.forEach((grp) => {
@@ -2657,7 +2850,7 @@ function renderDaily() {
 
       const badgeSpan = document.createElement('span');
       badgeSpan.className = 'grp-badge';
-      badgeSpan.textContent = String(grp.items.length);
+      badgeSpan.textContent = grp.badge;
 
       header.append(titleSpan, badgeSpan);
       dailyList.appendChild(header);
